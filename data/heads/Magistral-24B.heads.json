@@ -1,0 +1,88 @@
+{
+  "model": "mistralai/Magistral-Small-2509",
+  "calibration_ids": [
+    "rlg_dev_0002",
+    "rlg_dev_0003",
+    "rlg_dev_0004",
+    "rlg_dev_0005",
+    "rlg_dev_0006",
+    "rlg_dev_0008",
+    "rlg_dev_0009",
+    "rlg_dev_0010",
+    "rlg_dev_0011",
+    "rlg_dev_0015",
+    "rlg_dev_0016",
+    "rlg_dev_0017",
+    "rlg_dev_0018",
+    "rlg_dev_0020",
+    "rlg_dev_0021",
+    "rlg_dev_0022",
+    "rlg_dev_0023",
+    "rlg_dev_0024",
+    "rlg_dev_0028",
+    "rlg_dev_0029",
+    "rlg_dev_0030",
+    "rlg_dev_0032",
+    "rlg_dev_0033",
+    "rlg_dev_0034"
+  ],
+  "heads": [
+    {
+      "layer_zero_based": 18,
+      "layer_one_based": 19,
+      "head_zero_based": 10,
+      "mean_calibration_target_mass": 0.6426609754562378
+    },
+    {
+      "layer_zero_based": 24,
+      "layer_one_based": 25,
+      "head_zero_based": 22,
+      "mean_calibration_target_mass": 0.48192402720451355
+    },
+    {
+      "layer_zero_based": 24,
+      "layer_one_based": 25,
+      "head_zero_based": 23,
+      "mean_calibration_target_mass": 0.422534316778183
+    },
+    {
+      "layer_zero_based": 28,
+      "layer_one_based": 29,
+      "head_zero_based": 17,
+      "mean_calibration_target_mass": 0.38547375798225403
+    },
+    {
+      "layer_zero_based": 28,
+      "layer_one_based": 29,
+      "head_zero_based": 20,
+      "mean_calibration_target_mass": 0.5077423453330994
+    },
+    {
+      "layer_zero_based": 28,
+      "layer_one_based": 29,
+      "head_zero_based": 21,
+      "mean_calibration_target_mass": 0.4664638042449951
+    },
+    {
+      "layer_zero_based": 29,
+      "layer_one_based": 30,
+      "head_zero_based": 5,
+      "mean_calibration_target_mass": 0.4407050609588623
+    },
+    {
+      "layer_zero_based": 30,
+      "layer_one_based": 31,
+      "head_zero_based": 5,
+      "mean_calibration_target_mass": 0.5580436587333679
+    },
+    {
+      "layer_zero_based": 30,
+      "layer_one_based": 31,
+      "head_zero_based": 27,
+      "mean_calibration_target_mass": 0.4820147454738617
+    }
+  ],
+  "l_split_zero_based": 18,
+  "l_split_one_based": 19,
+  "thought_sep": ""
+}

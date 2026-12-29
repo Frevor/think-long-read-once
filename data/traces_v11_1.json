@@ -1,0 +1,321 @@
+[
+  {
+    "trace_id": 1,
+    "section": "§1 / Fig. 1",
+    "title": "Equal-Length, Zero-Offset Lookup Failure (Qwen3-14B 2Wiki-1,000, w2v2_hold_01 q=1)",
+    "item_key": "w2v2_hold_01 q=1",
+    "gold": "Odo III, Duke of Burgundy",
+    "arms": {
+      "High (1,000 facts)": {
+        "correct": false,
+        "truncated": false,
+        "prompt_tokens": 16619,
+        "thinking_tokens": 334,
+        "prediction": "Hugh IV, Duke of Burgundy",
+        "verbatim_think": "\nOkay, let's tackle this question step by step. The question is asking for the father of the father of the mother of Henry IV of Brabant. That's a bit of a mouthful, so I need to break it down.\n\nFirst, I need to find the mother of Henry IV of Brabant. Let me look through the facts provided. Scanning through, I see a fact that mentions Henry IV of Brabant. Here it is: \"The mother of Henry IV of Brabant is Adelaide of Burgundy.\" So, the mother is Adelaide of Burgundy.\n\nNext, I need to find the father of Adelaide of Burgundy. Let me check the facts again. There's a fact that says, \"The father of Adelaide of Burgundy is Richard I, Duke of Burgundy.\" Wait, is that correct? Let me confirm. Yes, here it is: \"The father of Adelaide of Burgundy is Richard I, Duke of Burgundy.\"\n\nNow, the next step is to find the father of Richard I, Duke of Burgundy. Let me search the facts again. Looking through, I find: \"The father of Richard I, Duke of Burgundy is Hugh IV, Duke of Burgundy.\" So, the father of Richard I is Hugh IV, Duke of Burgundy.\n\nPutting it all together: The mother of Henry IV of Brabant is Adelaide of Burgundy. The father of Adelaide is Richard I, Duke of Burgundy. The father of Richard I is Hugh IV, Duke of Burgundy. Therefore, the father of the father of the mother of Henry IV of Brabant is Hugh IV, Duke of Burgundy.\n"
+      },
+      "Uniform Row Padding (60 facts)": {
+        "correct": true,
+        "truncated": false,
+        "prompt_tokens": 16619,
+        "thinking_tokens": 385,
+        "prediction": "Odo III, Duke of Burgundy",
+        "verbatim_think": "\nOkay, let's try to figure out who the father of the father of the mother of Henry IV of Brabant is. Hmm, that's a bit of a mouthful. Let me break it down step by step.\n\nFirst, I need to find the mother of Henry IV of Brabant. Looking at the facts provided, there's one that says: \"The mother of Henry IV of Brabant is Adelaide of Burgundy.\" So, the mother is Adelaide of Burgundy.\n\nNext, I need to find the father of Adelaide of Burgundy. Let me check the facts again. There's a fact that states: \"The father of Adelaide of Burgundy is Hugh IV, Duke of Burgundy.\" So, Hugh IV, Duke of Burgundy is the father of Adelaide.\n\nNow, the question asks for the father of that father, which would be the father of Hugh IV, Duke of Burgundy. Let me look for that. There's a fact: \"The father of Hugh IV, Duke of Burgundy is Odo III, Duke of Burgundy.\" Therefore, Odo III, Duke of Burgundy is the father of Hugh IV.\n\nPutting it all together: The mother of Henry IV of Brabant is Adelaide of Burgundy, whose father is Hugh IV, Duke of Burgundy, whose father is Odo III, Duke of Burgundy. So the answer should be Odo III, Duke of Burgundy.\n\nWait, let me double-check each step to make sure I didn't mix up any names or relations. The mother of Henry IV is Adelaide of Burgundy (from ref=r53). The father of Adelaide is Hugh IV (ref=r45). The father of Hugh IV is Odo III (ref=r08). Yes, that seems correct. I don't see any conflicting information here. So the final answer should be Odo III, Duke of Burgundy.\n"
+      },
+      "Balanced Row Repetition (60 facts)": {
+        "correct": true,
+        "truncated": false,
+        "prompt_tokens": 16619,
+        "thinking_tokens": 294,
+        "prediction": "Odo III, Duke of Burgundy",
+        "verbatim_think": "\nOkay, let's try to figure out who the father of the father of the mother of Henry IV of Brabant is. Hmm, first, I need to break this down step by step. Let's start with the innermost part: the mother of Henry IV of Brabant. \n\nLooking at the facts provided, there's a line that says \"The mother of Henry IV of Brabant is Adelaide of Burgundy.\" So, Adelaide of Burgundy is the mother. Now, I need to find the father of Adelaide of Burgundy. \n\nLooking through the facts again, there's a mention: \"The father of Adelaide of Burgundy is Hugh IV, Duke of Burgundy.\" So Hugh IV, Duke of Burgundy is the father of Adelaide. Now, the next step is to find the father of Hugh IV, Duke of Burgundy. \n\nChecking the facts again, there's a line: \"The father of Hugh IV, Duke of Burgundy is Odo III, Duke of Burgundy.\" Therefore, Odo III, Duke of Burgundy is the father of Hugh IV. \n\nPutting it all together: the mother of Henry IV is Adelaide, whose father is Hugh IV, whose father is Odo III. So the answer should be Odo III, Duke of Burgundy. Let me just make sure there are no other references or possible errors here. All the steps are covered by the given facts, so I think that's correct.\n"
+      }
+    }
+  },
+  {
+    "trace_id": 2,
+    "section": "§3.2 / Fig. 2a",
+    "title": "Hidden Thinking Inflation on Solved Item (Qwen3-32B, w2v2_exp_04 q=3: 60 vs. 1,000 rows)",
+    "item_key": "w2v2_exp_04 q=3",
+    "gold": "October 26, 1900",
+    "arms": {
+      "60_rows": {
+        "correct": true,
+        "thinking_tokens": 218,
+        "core_bt": 0,
+        "prediction": "26 October 1900",
+        "verbatim_think": "\nOkay, let's try to figure out the answer step by step. The question is asking for the date of birth of the father of the director of \"Seems Like Old Times.\" \n\nFirst, I need to find out who the director of \"Seems Like Old Times\" is. Let me look through the facts provided.\n\nLooking through the list, I see a fact that says: \"The director of Seems Like Old Times is Jay Sandrich.\" So the director is Jay Sandrich.\n\nNext, I need to find the father of Jay Sandrich. There's a fact that states: \"The father of Jay Sandrich is Mark Sandrich.\" So the father is Mark Sandrich.\n\nNow, I need the date of birth of Mark Sandrich. Searching the facts, I find: \"The date of birth of Mark Sandrich is October 26, 1900.\"\n\nPutting it all together: The director's father is Mark Sandrich, and his date of birth is October 26, 1900. That should be the answer.\n"
+      },
+      "1000_rows": {
+        "correct": true,
+        "thinking_tokens": 1136,
+        "core_bt": 25,
+        "prediction": "26 October 1900",
+        "verbatim_think": "[...] So I need to look for a fact that mentions the father of Jay Sandrich. Let me scan through the facts again.\n\nLooking for \"father of Jay Sandrich,\" I find this entry:\nFact: The father of Jay Sandrich is Mark Sandrich.\n\nSo, the father is Mark Sandrich. Now, I need to find the date of birth of Mark Sandrich. Let's check the facts for any mention of Mark Sandrich's date of birth.\n\nLooking through the list, I don't immediately see a fact about Mark Sandrich's date of birth. Wait, maybe I missed it. Let me go through the facts again more carefully. \n\nHmm, there's a fact about the father of Jay Sandrich, but no direct mention of Mark Sandrich's date of birth. Wait, maybe there's another way. Let me check if there's any other information about Mark Sandrich. \n\nWait, perhaps there's a fact about the date of birth of someone else that's related. Let me check again. \n\nLooking through the list again, I notice a fact that says:\nFact: The father of Joan of France, Duchess of Brittany is Charles VI of France.\nBut that's not relevant here. \n\nWait, maybe there's a fact about Mark Sandrich's date of birth elsewhere. Let me check again. \n\nLooking through the list again, I don't see any entry that mentions Mark Sandrich's date of birth. Did I miss something? Let me check once more. \n\nWait, there's a fact about the date of birth of someone named Mark Sandrich? Let me check again. \n\nNo, there's no fact listed here about Mark Sandrich's date of birth. Hmm, this is a problem. [...]"
+      }
+    }
+  },
+  {
+    "trace_id": 3,
+    "section": "§3.2 / Fig. 2a",
+    "title": "Cross-Family Reasoning Shift: Short-CoT Parametric Shortcut (Magistral-24B, w2v2_hold_04 q=5)",
+    "item_key": "w2v2_hold_04 q=5",
+    "gold": "Germania",
+    "arms": {
+      "60_rows": {
+        "correct": true,
+        "thinking_tokens": 147,
+        "prediction": "Germania",
+        "verbatim_think": "Let's break this down step by step.\n\nFirst, the question is: What is the place of death of the father of the spouse of Plautia Urgulanilla?\n\nLet's start by identifying the spouse of Plautia Urgulanilla.\n\nFact: The spouse of Plautia Urgulanilla is Claudius.\n\nNow, we need to find the father of Claudius.\n\nFact: The father of Claudius is Nero Claudius Drusus.\n\nNext, we need to find the place of death of Nero Claudius Drusus.\n\nFact: The place of death of Nero Claudius Drusus is Germania.\n\nSo, the place of death of the father of the spouse of Plautia Urgulanilla is Germania.\n\nFinal Answer: Germania"
+      },
+      "2000_rows": {
+        "correct": false,
+        "thinking_tokens": 100,
+        "prediction": "Capri",
+        "verbatim_think": "First, we need to identify the spouse of Plautia Urgulanilla. According to the table:\nFact: The spouse of Plautia Urgulanilla is Claudius.\n\nNext, we need to find the father of Claudius. According to the table:\nFact: The father of Claudius is Tiberius.\n\nFinally, we need to find the place of death of Tiberius. According to the table:\nFact: The place of death of Tiberius is Capri.\n\nFinal Answer: Capri"
+      }
+    }
+  },
+  {
+    "trace_id": 4,
+    "section": "§3.1 / App. A",
+    "title": "Loop vs. Hard Misread: Vanilla Cap vs. NoWait Misread vs. Current-Table Cure (Qwen3-8B 1k, w2v2_hold_08 q=3)",
+    "item_key": "w2v2_hold_08 q=3",
+    "gold": "Frederika Louisa of Hesse-Darmstadt",
+    "arms": {
+      "Vanilla": {
+        "correct": false,
+        "truncated": true,
+        "thinking_tokens": 3070,
+        "prediction": null,
+        "verbatim_think": "Okay, let's try to figure out who the mother of the mother of the mother of Princess Augusta of Saxe-Meiningen is. Hmm, that's a bit of a mouthful. Let me break it down step by step.\n\nFirst, I need to find out who the mother of Princess Augusta of Saxe-Meiningen is. Let me look through the facts provided. Oh, here's a fact: \"The mother of Princess Augusta of Saxe-Meiningen is Princess Marie Frederica of Hesse-Kassel.\" So, Princess Augusta's mother is Princess Marie Frederica of Hesse-Kassel.\n\nNext, I need to find the mother of Princess Marie Frederica of Hesse-Kassel. Let me check the facts again. There's a line that says, \"The mother of Princess Marie Frederica of Hesse-Kassel is Princess Augusta of Prussia.\" So, Princess Marie Frederica's mother is Princess Augusta of Prussia.\n\nNow, the question asks for the mother of the mother of the mother, which would be the mother of Princess Augusta of Prussia. Let me look for that. Wait, there's a fact: \"The mother of Princess Augusta of Prussia is Sophie of Prussia.\" Wait, no, let me check again. Wait, the facts might not directly mention Princess Augusta of Prussia's mother. [...]"
+      },
+      "NoWait": {
+        "correct": false,
+        "truncated": false,
+        "thinking_tokens": 367,
+        "prediction": "Queen Victoria of the United Kingdom",
+        "verbatim_think": "Okay, let's try to figure out who the mother of the mother of the mother of Princess Augusta of Saxe-Meiningen is. \n\nFirst, I need to find the mother of Princess Augusta of Saxe-Meiningen. Looking through the facts provided, there's one that says: \"The mother of Princess Augusta of Saxe-Meiningen is Princess Marie Frederica of Hesse-Kassel.\" So that's the first step. \n\nNow, the next part is to find the mother of Princess Marie Frederica of Hesse-Kassel. Let me check the facts again. There's a fact that states: \"The mother of Princess Marie Frederica of Hesse-Kassel is Princess Augusta of Prussia.\" So that gives me the second generation.\n\nNow, I need to find the mother of Princess Augusta of Prussia. Let me scan through the facts. There's a line that says: \"The mother of Princess Augusta of Prussia is Queen Victoria of the United Kingdom.\" \n\nPutting it all together: the mother of Princess Augusta of Saxe-Meiningen is Princess Marie Frederica of Hesse-Kassel. The mother of Marie Frederica is Princess Augusta of Prussia. The mother of Augusta of Prussia is Queen Victoria. Therefore, the mother of the mother of the mother would be Queen Victoria. [...]"
+      },
+      "Current-Table": {
+        "correct": true,
+        "truncated": false,
+        "thinking_tokens": 674,
+        "prediction": "Frederika Louisa of Hesse-Darmstadt",
+        "verbatim_think": "Okay, let's try to figure out who the mother of the mother of the mother of Princess Augusta of Saxe-Meiningen is. Hmm, that's a bit of a mouthful. Let me break it down step by step.\n\nFirst, I need to find out who the mother of Princess Augusta of Saxe-Meiningen is. Let me look through the facts provided. Oh, here's a fact: \"The mother of Princess Augusta of Saxe-Meiningen is Princess Marie Frederica of Hesse-Kassel.\" So, Princess Augusta's mother is Princess Marie Frederica of Hesse-Kassel.\n\nNext, I need to find the mother of Princess Marie Frederica of Hesse-Kassel. Let me check the facts again. There's a line that says, \"The mother of Princess Marie Frederica of Hesse-Kassel is Princess Augusta of Prussia.\" So, Princess Marie Frederica's mother is Princess Augusta of Prussia.\n\nNow, the question asks for the mother of the mother of the mother. So, the next step is to find the mother of Princess Augusta of Prussia. Let me scan through the facts again. Wait, there's a fact: \"The mother of Princess Augusta of Prussia is Queen Sophie of Württemberg.\" Wait, no, let me check again. Wait, I might have missed that. [...]"
+      }
+    }
+  },
+  {
+    "trace_id": 5,
+    "section": "§5.1 / App. C",
+    "title": "Trigger Cadence: Fixed-128 Miss vs. Step-Boundary Cure (Magistral-24B 2k, w2v2_hold_03 q=1)",
+    "item_key": "w2v2_hold_03 q=1",
+    "gold": "24 October 1920",
+    "arms": {
+      "Fixed-128": {
+        "correct": false,
+        "thinking_tokens": 125,
+        "n_rereads": 0,
+        "prediction": "24 June 1768",
+        "verbatim_think": "First, we need to identify the mother of Princess Ileana of Romania. According to the table:\n\nFact: The mother of Princess Ileana of Romania is Marie of Romania.\n\nNext, we need to find the mother of Marie of Romania. According to the table:\n\nFact: The mother of Marie of Romania is Marie Leszczyńska.\n\nNow, we need to find the date of death of Marie Leszczyńska. According to the table:\n\nFact: The date of death of Marie Leszczyńska is 24 June 1768.\n\nFinal Answer: [24 June 1768]"
+      },
+      "Step-Boundary": {
+        "correct": true,
+        "thinking_tokens": 137,
+        "n_rereads": 4,
+        "prediction": "24 October 1920",
+        "verbatim_think": "First, we need to identify the mother of Princess Ileana of Romania. According to the table:\n\nFact: The mother of Princess Ileana of Romania is Marie of Romania.\n\nNext, we need to find the mother of Marie of Romania. According to the table:\n\nFact: The mother of Marie of Romania is Grand Duchess Maria Alexandrovna of Russia.\n\nNow, we need to find the date of death of Grand Duchess Maria Alexandrovna of Russia. According to the table:\n\nFact: The date of death of Grand Duchess Maria Alexandrovna of Russia is 24 October 1920.\n\nFinal Answer: [24 October 1920]"
+      }
+    }
+  },
+  {
+    "trace_id": 6,
+    "section": "§5.2 / Table 2",
+    "title": "Pure Single-Q P0b Sparse K+V & Frozen Deep-V Readout (Magistral-24B, w2v2_exp_00 q=4 hop=2)",
+    "item_key": "w2v2_exp_00 q=4 hop=2",
+    "target_value": "Baldev Raj Chopra",
+    "n_named_rows": 2,
+    "split_layer_zero_based": 18,
+    "prefix_tail": "First, we need to identify the director of Dahleez. Let's look for the relevant fact in the table.\n\nFact: The director of Dahleez is Ravi Chopra.\n\nNext, we need to find the father of Ravi Chopra. Let's look for that information.\n\nFact: The father of Ravi Chopra is",
+    "arms": {
+      "Vanilla": {
+        "repaired": false,
+        "margin": -0.08,
+        "verbatim_continuation": " Yash Chopra.\n\nNow, we need to find the date of death of Yash Chopra. Let's look for that information.\n\nFact: The date of death of Yash Chopra is 21 October 2012.\n\nFinal Answer: [21 October 2012]"
+      },
+      "Up-Vanilla_Down-KV": {
+        "repaired": false,
+        "margin": -3.58,
+        "verbatim_continuation": " Yash Chopra.\n\nNow, we need to find the date of death of Yash Chopra. Let's look for that information.\n\nFact: The date of death of Yash Chopra is 21 October 2012.\n\nFinal Answer: [21 October 2012]"
+      },
+      "Up-KV_Down-Vanilla": {
+        "repaired": false,
+        "margin": -1.13,
+        "verbatim_continuation": " Yash Chopra.\n\nNow, we need to find the date of death of Yash Chopra. Let's look for that information.\n\nFact: The date of death of Yash Chopra is 21 October 2012.\n\nFinal Answer: [21 October 2012]"
+      },
+      "Up-KV_Down-K": {
+        "repaired": true,
+        "margin": 1.17,
+        "verbatim_continuation": " Baldev Raj Chopra.\n\nNow, we need to find the date of death of Baldev Raj Chopra. Let's look for that information.\n\nFact: The date of death of Baldev Raj Chopra is 5 November 2008.\n\nFinal Answer: [5 November 2008]"
+      },
+      "K+V": {
+        "repaired": true,
+        "margin": 2.04,
+        "verbatim_continuation": " Baldev Raj Chopra.\n\nNow, we need to find the date of death of Baldev Raj Chopra. Let's look for that information.\n\nFact: The date of death of Baldev Raj Chopra is 5 November 2008.\n\nFinal Answer: [5 November 2008]"
+      }
+    }
+  },
+  {
+    "trace_id": 7,
+    "section": "§5.2 / Table 2",
+    "title": "Qwen3-32B Static-V Poisoning Reversal in Up-KV_Down-K (w2v2_exp_42 q=0 hop=2)",
+    "item_key": "w2v2_exp_42 q=0 hop=2",
+    "target_value": "Mechtild of Nassau",
+    "n_named_rows": 2,
+    "split_layer_zero_based": 45,
+    "prefix_tail": "[...] there's a fact about the mother of Rudolf II, Count Palatine of the Rhine. Wait, no, I don't see that. Maybe there's another way. Let me check if there's any other information related to Rudolf II. Alternatively, maybe there's a fact about the mother of someone named Rudolf II. Let me scan through the table again.\n\nWait, there's a fact: The mother of Rudolf II, Count Palatine of the Rhine is",
+    "arms": {
+      "Vanilla": {
+        "repaired": false,
+        "margin": -1.19,
+        "l45_h11_margin": -0.26,
+        "downstream_8head_mean_margin": -1.3,
+        "verbatim_continuation": " Blanche of Anjou. Oh, there it is! So the mother of Rudolf II is Blanche of Anjou. Now, the next step is to find the father of Blanche of Anjou. \n\nLooking for Blanche of Anjou's father. Let me check the facts again. There's a fact: The mother of Blanche of Anjou is... Wait, no, maybe the father. Let me see. Wait, the facts might not directly mention Blanche of Anjou's father. [...]"
+      },
+      "Up-KV_Down-Vanilla": {
+        "repaired": true,
+        "margin": 1.05,
+        "l45_h11_margin": 2.46,
+        "downstream_8head_mean_margin": 0.87,
+        "verbatim_continuation": " Mechtild of Nassau. Oh, there it is! So the mother of Rudolf II is Mechtild of Nassau. Now, the next step is to find the father of Mechtild of Nassau. Let me look for any facts about Mechtild of Nassau's father.\n\nLooking through the table, I see a fact: The father of Mechtild of Nassau is Adolf III of Berg. Wait, is that there? Let me check again. The facts include entries like \"The father of Mechtild of Nassau is Adolf III of Berg.\" [...]"
+      },
+      "Up-KV_Down-K": {
+        "repaired": false,
+        "margin": -6.36,
+        "l45_h11_margin": 9.31,
+        "downstream_8head_mean_margin": -8.32,
+        "verbatim_continuation": " Ermengarde de Beaumont. Oh, there it is! So the mother of Rudolf II is Ermengarde de Beaumont. Now, the next step is to find the father of Ermengarde de Beaumont. \n\nLooking for Ermengarde de Beaumont's father. Let me check the facts again. There's a fact: The mother of Ermengarde de Beaumont is... Wait, no, the facts might not mention her father directly. Let me check all the entries again. [...]"
+      },
+      "K+V": {
+        "repaired": true,
+        "margin": 5.48,
+        "l45_h11_margin": 9.31,
+        "downstream_8head_mean_margin": 5.0,
+        "verbatim_continuation": " Mechtild of Nassau. Oh, there it is! So the mother of Rudolf II is Mechtild of Nassau. Now, the next step is to find the father of Mechtild of Nassau. \n\nLooking for the father of Mechtild of Nassau. Let me check the facts. There's a fact: The father of Mechtild of Nassau is Adolf II of Berg. Wait, is that in the table? Let me confirm. Yes, there's a fact that says: The father of Mechtild of Nassau is Adolf II of Berg. [...]"
+      }
+    }
+  },
+  {
+    "trace_id": 8,
+    "section": "§6.1 / Fig. 4a",
+    "title": "Wikipedia Multi-Hop Prose Stateful Recovery (Qwen3-8B, w2prose_v2_028)",
+    "item_key": "w2prose_v2_028",
+    "question": "What is the date of death of the father of the father of Charles I, Count of Ligny?",
+    "gold": "19 December 1475",
+    "arms": {
+      "320_Vanilla": {
+        "correct": false,
+        "em": false,
+        "hop3_recall": false,
+        "thinking_tokens": 1994,
+        "prediction": "1530",
+        "verbatim_think": "\nOkay, let's tackle this question step by step. The question is asking for the date of death of the father of the father of Charles I, Count of Ligny. \n\nFirst, I need to identify who Charles I, Count of Ligny is. Looking through the passages, I find entry [197]: Charles I, Count of Ligny (1488–1530) was a son of Anthony I, Count of Ligny and his second wife, Françoise van Croÿe-Chimay. So, Charles I's father is Anthony I, Count of Ligny.\n\nNow, the question is about the father of Anthony I. So, I need to find Anthony I's father. Looking through the passages again, there's entry [222]: Anthony I, Count of Ligny (1450–1519) was the youngest son of Louis de Luxembourg, Count of Saint-Pol and his wife, Jeanne de Bar, Countess of Marle and Soissons. Therefore, Anthony I's father is Louis de Luxembourg, Count of Saint-Pol.\n\nNow, the question is asking for the date of death of Louis de Luxembourg, Count of Saint-Pol. Checking the passages, entry [177] mentions Louis de Luxembourg, Count of Saint-Pol (1488–1530) was a son of Anthony I, Count of Ligny and his second wife, Françoise van Croÿe-Chimay. [...]"
+      },
+      "320_Question-Only": {
+        "correct": false,
+        "em": false,
+        "hop3_recall": false,
+        "thinking_tokens": 2255,
+        "prediction": "1519",
+        "verbatim_think": "\nOkay, let's tackle this question step by step. The question is asking for the date of death of the father of the father of Charles I, Count of Ligny. \n\nFirst, I need to identify who Charles I, Count of Ligny is. Looking through the passages, I find entry [197]: Charles I, Count of Ligny (1488–1530) was a son of Anthony I, Count of Ligny and his second wife, Françoise van Croÿe-Chimay. So, Charles I's father is Anthony I, Count of Ligny.\n\nNow, the question is about the father of Anthony I. So, I need to find Anthony I's father. Let me check the passages again. Looking for mentions of Anthony I, Count of Ligny. In passage [222], there's a mention of Anthony I, Count of Ligny (1450–1519) as the youngest son of Louis de Luxembourg, Count of Saint-Pol and his wife, Jeanne de Bar, Countess of Marle and Soissons. So, Anthony I's father is Louis de Luxembourg, Count of Saint-Pol.\n\nNow, the question is asking for the date of death of Louis de Luxembourg, Count of Saint-Pol. Let me check if there's any passage that mentions his death date. [...]"
+      },
+      "320_Current-Prose": {
+        "correct": true,
+        "em": true,
+        "hop3_recall": true,
+        "thinking_tokens": 395,
+        "prediction": "19 December 1475",
+        "verbatim_think": "\nOkay, let's tackle this question step by step. The question is asking for the date of death of the father of the father of Charles I, Count of Ligny. \n\nFirst, I need to identify who Charles I, Count of Ligny is. Looking through the passages, I find entry [197]: Charles I, Count of Ligny (1488–1530) was a son of Anthony I, Count of Ligny and his second wife, Françoise van Croÿe-Chimay. So, Charles I's father is Anthony I, Count of Ligny.\n\nNow, the question is about the father of Anthony I. So, I need to find Anthony I's father. Let me check the passages again. There's entry [222] which mentions Anthony I, Count of Ligny (1450–1519) was the youngest son of Louis de Luxembourg, Count of Saint-Pol and his wife, Jeanne de Bar, Countess of Marle and Soissons. Therefore, Anthony I's father is Louis de Luxembourg, Count of Saint-Pol.\n\nNow, the next step is to find the date of death of Louis de Luxembourg, Count of Saint-Pol. Looking through the passages, entry [97] states: Louis de Luxembourg, Count of Saint-Pol, of Brienne, de Ligny, and Conversano (1418 – 19 December 1475) belonged to the Ligny branch of the House of Luxemburg and was Constable of France. [...]"
+      }
+    }
+  },
+  {
+    "trace_id": 9,
+    "section": "§6.1 / App. D.1",
+    "title": "P1 3x-Father Kinship Miscount: Magistral-24B Re-Encode Collapse vs. Qwen3-32B Stability (w2prose_v2_014)",
+    "item_key": "w2prose_v2_014",
+    "question": "Who is the father of the father of the father of Joan, Countess of Chiny?",
+    "gold": "Albert, Count of Chiny",
+    "arms": {
+      "Magistral_320_Vanilla": {
+        "correct": true,
+        "thinking_tokens": 248,
+        "prediction": "Albert, Count of Chiny",
+        "verbatim_think": "Let's break down the question step by step to find the answer.\n\nFirst, we need to identify Joan, Countess of Chiny. According to passage [283], Joan was the daughter of Louis IV, Count of Chiny, and Matilda of Avesnes. So, the father of Joan is Louis IV, Count of Chiny.\n\nNext, we need to find the father of Louis IV, Count of Chiny. According to passage [188], Louis IV the Young (1173-7 October 1226) was the son of Louis III, Count of Chiny. So, the father of Louis IV is Louis III, Count of Chiny.\n\nNow, we need to find the father of Louis III, Count of Chiny. According to passage [49], Louis III (d. August 12? 1189) was the son of Albert, Count of Chiny, and his spouse Agnes of Bar. So, the father of Louis III is Albert, Count of Chiny.\n\nTherefore, the father of the father of the father of Joan, Countess of Chiny is Albert, Count of Chiny.\n\nFinal Answer: Albert, Count of Chiny"
+      },
+      "Magistral_320_Current-Prose": {
+        "correct": false,
+        "hop3_recall": true,
+        "thinking_tokens": 296,
+        "prediction": "The provided passages do not contain information about the father of Albert, Count of Chiny",
+        "verbatim_think": "Let's break down the question step by step to find the answer.\n\nFirst, we need to identify Joan, Countess of Chiny. According to passage [283], Joan was the daughter of Louis IV, Count of Chiny, and Matilda of Avesnes. So, the father of Joan is Louis IV, Count of Chiny.\n\nNext, we need to find the father of Louis IV, Count of Chiny. According to passage [188], Louis IV the Young (1173-7 October 1226) was the son of Louis III, Count of Chiny, and Sophie. So, the father of Louis IV is Louis III, Count of Chiny.\n\nNow, we need to find the father of Louis III, Count of Chiny. According to passage [49], Louis III (d. August 12? 1189), Count of Chiny, was the son of Albert, Count of Chiny, and his spouse Agnes of Bar. So, the father of Louis III is Albert, Count of Chiny.\n\nFinally, we need to find the father of Albert, Count of Chiny. However, the provided passages do not contain information about the father of Albert, Count of Chiny. Therefore, we cannot determine the answer to the question based on the given passages.\n\nFinal Answer: [The provided passages do not contain information about the father of Albert, Count of Chiny.]"
+      },
+      "Qwen3-32B_320_Current-Prose": {
+        "correct": true,
+        "thinking_tokens": 282,
+        "prediction": "Albert, Count of Chiny",
+        "verbatim_think": "\nOkay, let's tackle this question step by step. The question is asking for the father of the father of the father of Joan, Countess of Chiny. So, that's three generations up from Joan.\n\nFirst, I need to find information about Joan, Countess of Chiny. Looking through the passages, I see passage 283 mentions her. It says Joan was the daughter of Louis IV, Count of Chiny, and Matilda of Avesnes. So Joan's father is Louis IV, Count of Chiny.\n\nNext, I need to find Louis IV's father. Looking for Louis IV, Count of Chiny, I find passage 188. It states that Louis IV was the son of Louis III, Count of Chiny. So Louis III is the father of Louis IV, making him Joan's grandfather.\n\nNow, I need to find Louis III's father. Checking passage 49, which is about Louis III, Count of Chiny. It says Louis III was the son of Albert, Count of Chiny, and Agnes of Bar. Therefore, Albert, Count of Chiny, is Louis III's father, making him Joan's great-grandfather.\n\nSo putting it all together: Joan's father is Louis IV, whose father is Louis III, whose father is Albert. [...]"
+      }
+    }
+  },
+  {
+    "trace_id": 10,
+    "section": "§6.2 & §8 / Fig. 4c",
+    "title": "Zero-Regex ShortKV-Calib9 Unlocks a Maj@16 (0/16) Static-KV Blind Spot (Qwen3-8B 1k, w2v2_hold_10 q=4)",
+    "item_key": "w2v2_hold_10 q=4",
+    "gold": "20 September 1948",
+    "arms": {
+      "Maj@16_Static": {
+        "correct_of_16": 0,
+        "maj_prediction": "Not available in the provided facts",
+        "top_predictions": [
+          [
+            "Not available in the provided facts",
+            7
+          ],
+          [
+            "Not found in the provided facts",
+            5
+          ],
+          [
+            "Not found in provided facts",
+            1
+          ]
+        ],
+        "mean_thinking_tokens": 831.7
+      },
+      "Vanilla": {
+        "correct": false,
+        "truncated": false,
+        "thinking_tokens": 343,
+        "prediction": "Not found in provided facts",
+        "verbatim_think": "Okay, let's tackle this question. The user is asking for the date of birth of the father of the director of Kajraare. \n\nFirst, I need to find out who the director of Kajraare is. Looking through the facts provided, I see one that says: \"The director of Kajraare is M. Krishnan Nair.\" So, the director is M. Krishnan Nair.\n\nNext, I need to find the father of M. Krishnan Nair. Wait, the facts don't directly mention the father of M. Krishnan Nair. Hmm, maybe I need to check if there's any other information related to him. Let me scan through the list again. \n\nLooking through the facts, I don't see any entries that mention the father of M. Krishnan Nair. The facts provided include various relationships like fathers, directors, dates of birth, etc., but not specifically about M. Krishnan Nair's father. \n\nWait, maybe I missed something. Let me check again. The facts include things like \"The father of Robert I is Robert II of France,\" but that's about a different person. There's also \"The father of Alan Rufus is Odo, Count of Penthièvre,\" but again, not related to M. Krishnan Nair. [...]"
+      },
+      "P2b_ShortKV_Calib9": {
+        "correct": true,
+        "n_rereads": 7,
+        "cum_slots_pct": 6.6,
+        "thinking_tokens": 303,
+        "prediction": "20 September 1948",
+        "verbatim_think": "\nOkay, let's tackle this question. The user is asking for the date of birth of the father of the director of Kajraare. \n\nFirst, I need to find out who the director of Kajraare is. Let me look through the facts provided. Scanning the list, I see: \"The director of Kajraare is Pooja Bhatt.\" So the director is Pooja Bhatt.\n\nNext, I need to find the father of Pooja Bhatt. Wait, the facts mention \"The father of [someone] is [someone else].\" Let me check if there's a fact that states the father of Pooja Bhatt. \n\nLooking through the list again, I find: \"The father of Pooja Bhatt is Mahesh Bhatt.\" So Mahesh Bhatt is the father of Pooja Bhatt. \n\nNow, the question is asking for the date of birth of Mahesh Bhatt. Let me check if there's a fact about the date of birth of Mahesh Bhatt. \n\nLooking through the facts, I see: \"The date of birth of Mahesh Bhatt is 20 September 1948.\" \n\nSo putting it all together: The director of Kajraare is Pooja Bhatt, her father is Mahesh Bhatt, and Mahesh Bhatt was born on 20 September 1948. Therefore, the answer should be that date.\n"
+      },
+      "Current-Table_Full": {
+        "correct": true,
+        "thinking_tokens": 690,
+        "prediction": "20 September 1948",
+        "verbatim_think": "Okay, let's tackle this question. The user is asking for the date of birth of the father of the director of Kajraare. \n\nFirst, I need to find out who the director of Kajraare is. Looking through the facts provided, I see one that says: \"The director of Kajraare is M. Krishnan Nair.\" So, the director is M. Krishnan Nair.\n\nNext, I need to find the father of M. Krishnan Nair. Wait, the facts don't directly mention the father of M. Krishnan Nair. Hmm, maybe I need to look for other entries that mention someone's father. Let me scan through the list again.\n\nOh, there's a fact that says: \"The father of M. Krishnan Nair is M. Krishnan Nair's father is Pooja Bhatt.\" Wait, no, that's not correct. Let me check again. Wait, no, looking at the facts, there's a line: \"The father of Pooja Bhatt is Mahesh Bhatt.\" Wait, but the director of Kajraare is M. Krishnan Nair. Wait, maybe I need to check if there's a fact that connects M. Krishnan Nair's father. \n\nWait, looking again, there's a fact: \"The director of Kajraare is Pooja Bhatt.\" [...]"
+      }
+    }
+  }
+]

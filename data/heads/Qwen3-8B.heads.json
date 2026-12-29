@@ -1,0 +1,84 @@
+{
+  "calibration_ids": [
+    "rlg_dev_0002",
+    "rlg_dev_0003",
+    "rlg_dev_0004",
+    "rlg_dev_0005",
+    "rlg_dev_0006",
+    "rlg_dev_0008",
+    "rlg_dev_0009",
+    "rlg_dev_0010",
+    "rlg_dev_0011",
+    "rlg_dev_0015",
+    "rlg_dev_0016",
+    "rlg_dev_0017",
+    "rlg_dev_0018",
+    "rlg_dev_0020",
+    "rlg_dev_0021",
+    "rlg_dev_0022",
+    "rlg_dev_0023",
+    "rlg_dev_0024",
+    "rlg_dev_0028",
+    "rlg_dev_0029",
+    "rlg_dev_0030",
+    "rlg_dev_0032",
+    "rlg_dev_0033",
+    "rlg_dev_0034"
+  ],
+  "heads": [
+    {
+      "layer_zero_based": 20,
+      "layer_one_based": 21,
+      "head_zero_based": 30,
+      "mean_calibration_target_mass": 0.330859899520874
+    },
+    {
+      "layer_zero_based": 23,
+      "layer_one_based": 24,
+      "head_zero_based": 4,
+      "mean_calibration_target_mass": 0.4109072685241699
+    },
+    {
+      "layer_zero_based": 23,
+      "layer_one_based": 24,
+      "head_zero_based": 5,
+      "mean_calibration_target_mass": 0.33389922976493835
+    },
+    {
+      "layer_zero_based": 24,
+      "layer_one_based": 25,
+      "head_zero_based": 22,
+      "mean_calibration_target_mass": 0.5029422640800476
+    },
+    {
+      "layer_zero_based": 24,
+      "layer_one_based": 25,
+      "head_zero_based": 23,
+      "mean_calibration_target_mass": 0.6747283935546875
+    },
+    {
+      "layer_zero_based": 26,
+      "layer_one_based": 27,
+      "head_zero_based": 26,
+      "mean_calibration_target_mass": 0.25220105051994324
+    },
+    {
+      "layer_zero_based": 28,
+      "layer_one_based": 29,
+      "head_zero_based": 0,
+      "mean_calibration_target_mass": 0.2833566963672638
+    },
+    {
+      "layer_zero_based": 28,
+      "layer_one_based": 29,
+      "head_zero_based": 3,
+      "mean_calibration_target_mass": 0.3054239749908447
+    },
+    {
+      "layer_zero_based": 29,
+      "layer_one_based": 30,
+      "head_zero_based": 11,
+      "mean_calibration_target_mass": 0.36800816655158997
+    }
+  ]
+}
