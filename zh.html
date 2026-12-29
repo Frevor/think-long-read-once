@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-heading="sans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Think Long, Read Once：推理模型想得再久，也只读一遍输入</title>
+  <meta name="description" content="推理模型会思考上千个 token，却只在预填充时读一遍输入。让多跳查找失败的是事实数量而不是长度；只刷新 0.23% 的 KV 缓存即可修复 86.6% 的误读。" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Think Long, Read Once：推理模型想得再久，也只读一遍输入" />
+  <meta property="og:description" content="让多跳查找失败的是事实数量而不是长度；只刷新 0.23% 的 KV 缓存即可修复 86.6% 的误读。" />
+  <meta property="og:image" content="https://frevor.github.io/think-long-read-once/figures/og_card.png" />
+  <meta property="og:url" content="https://frevor.github.io/think-long-read-once/zh.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Think Long, Read Once：推理模型想得再久，也只读一遍输入" />
+  <meta name="twitter:description" content="让多跳查找失败的是事实数量而不是长度；只刷新 0.23% 的 KV 缓存即可修复 86.6% 的误读。" />
+  <meta name="twitter:image" content="https://frevor.github.io/think-long-read-once/figures/og_card.png" />
+  <link rel="alternate" hreflang="en" href="index.html" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}], ignoredClasses:['trace-body','bibtex-box']});"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <aside class="toc-rail" aria-label="目录">
+      <div class="toc-title">目录</div>
+      <ul class="toc-list" id="tocList"></ul>
+    </aside>
+
+    <main class="article-grid">
+      <!-- ==================== HERO ==================== -->
+      <header class="hero">
+        <div class="hero-top">
+          <span class="lang-switch"><a href="index.html" hreflang="en">EN</a> · <span class="current">中文</span></span>
+        </div>
+        <h1>Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input</h1>
+        <p class="subtitle">
+          推理模型会思考上千个 token，却只在预填充时读一遍输入。
+          让多跳查找失败的是事实的数量，而不是 token 的数量；只刷新 0.23% 缓存的键和值，就能修复 86.6% 的误读。
+        </p>
+        <p class="authors">
+          <span>Jiwei Fang<sup>1</sup></span>,
+          <span>Zhirui Fang<sup>2</sup></span>,
+          <span>Xiu Li<sup>1,&dagger;</sup></span>
+        </p>
+        <p class="affiliations">
+          <span><sup>1</sup> 清华大学</span>
+          <span><sup>2</sup> 南洋理工大学</span>
+          <span><sup>&dagger;</sup> 通讯作者</span>
+        </p>
+        <div class="action-row">
+          <span class="pill-link pending" aria-disabled="true" title="已提交 arXiv，正式出号后将第一时间补上链接">论文 · arXiv 即将发布</span>
+          <a class="pill-link primary" href="https://github.com/Frevor/think-long-read-once">代码</a>
+          <a class="pill-link" href="#bibtex">BibTeX</a>
+        </div>
+      </header>
+
+      <!-- ==================== HERO FIGURE ==================== -->
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="点击放大">
+          <img src="figures/fig1.svg" alt="图 1：注意力稀释与稀疏刷新（a）；等长、同位置样例：60 个事实答对，1,000 个事实答错（b）" />
+        </div>
+        <figcaption>
+          <strong>图 1.</strong>
+          <strong>(a)</strong> 在 97 个误读样本的 9 个检索头里，过时的<span class="tag tag-s4">背景行</span>拿走了 56.0% 的表格注意力，约为<span class="tag tag-s1">最强干扰行</span>（29.7%）的两倍，<span class="tag tag-s2">目标行</span>只剩 14.3%。只刷新被提到的行，目标注意力回升到 64.9%。上方的注意力图是示意，下方的堆叠条是实测。
+          <strong>(b)</strong> 同样 16,619 个 token、第 2 跳事实在同一位置：60 个事实答对，1,000 个事实答错。
+        </figcaption>
+      </figure>
+
+      <!-- ==================== TL;DR ==================== -->
+      <section class="tldr-band">
+        <div class="tldr-label">一句话总结</div>
+        <ul class="tldr-list">
+          <li><strong>是事实的数量，不是长度。</strong>表格从 60 个事实扩到 1,000–2,000 个，四个推理模型的多跳准确率下降 10.4–24.0 个百分点。在<em>相同</em>提示长度、相同目标位置下只保留 60 个事实，可以找回 9.4–15.9 个百分点。</li>
+          <li><strong>被一千行慢慢稀释。</strong>拿走注意力的不是某一个强干扰项，而是成百上千条普通的背景行：长尾稀释是最强干扰项的 4.7–11.3 倍。一旦干扰项领先，统一锐化注意力在理论上就无济于事，而 84.5% 的失败样本已经处在这种状态。</li>
+          <li><strong>只刷新 0.23% 的缓存。</strong>只对推理中刚提到的行（1,000–2,000 行里平均约 2.6 行）重新编码所有层的键和值，就能修复 <span class="tag tag-s2">86.6%</span> 的误读，缓存不增长。只改键（4.1%）或只改值（6.2%）都不行。</li>
+          <li><strong>真正的瓶颈是时机。</strong>修复需要 query 和 key 在一段推理中协同对齐，只修补一个 token 仅能修复 3.1%。结论可以迁移到维基百科散文和 MuSiQue，但免训练的在线补丁只能找回一部分收益，说明刷新应该做进解码过程本身。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 01 ==================== -->
+      <h2 id="asymmetry"><span class="sec-num">01</span>想得很久，只读一遍<a class="anchor-link" href="#asymmetry">#</a></h2>
+      <p class="lead">
+        长思维链把额外的推理算力变成了数学和代码上的大幅提升。
+        但在需要依据文档作答的任务上，推理过程藏着一个不对称：解码状态会在上千个 token 里不断演化，而输入的键值（KV）缓存只在预填充时算一次，之后再也不变。
+      </p>
+      <p>
+        这对多跳问题是个麻烦。沿着 <span class="chain">A → B → C → D</span> 这条链，提示里只出现了起点 A；
+        桥接实体 B 和 C 要到推理中途才出现，而那时提示里所有的键和值早已固定。
+        当模型之后去查“已知 B，C 是什么”时，它的 query 要在几百条事实里搜索，而这些事实被编码时，模型还不知道 B 会是关键。
+      </p>
+
+      <h3 id="example">一个具体的误读</h3>
+      <p>
+        下面是 2WikiMultiHopQA 表格中的一道题，由 Qwen3-14B 回答了两次。
+        两份提示都恰好 16,619 个 token，第 2 跳需要的事实都在第 12,344 个 token。
+        唯一的区别是表格里有多少条不同的事实。
+      </p>
+      <div class="question-box">
+        <span class="qlabel">问题</span>Who is the father of the father of the mother of Henry IV of Brabant?（布拉班特的亨利四世，其母亲的父亲的父亲是谁？）
+        <span class="gold">正确链条：Henry IV of Brabant → Adelaide of Burgundy → Hugh IV → Odo III</span>
+      </div>
+      <div class="trace-compare wide">
+        <div class="trace-card fail">
+          <div class="trace-head"><span class="arm">1,000 条不同事实</span><span class="meta">16,619 tokens · 节选</span></div>
+          <div class="trace-body">First, I need to find the mother of Henry IV of Brabant. […] Here it is: "<mark class="hl-good">The mother of Henry IV of Brabant is Adelaide of Burgundy.</mark>" So, the mother is Adelaide of Burgundy.
+
+Next, I need to find the father of Adelaide of Burgundy. Let me check the facts again. There's a fact that says, "<mark class="hl-bad">The father of Adelaide of Burgundy is Richard I, Duke of Burgundy.</mark>" <mark class="hl-note">Wait, is that correct? Let me confirm. Yes, here it is:</mark> "The father of Adelaide of Burgundy is Richard I, Duke of Burgundy."
+
+Now, the next step is to find the father of Richard I […] Hugh IV, Duke of Burgundy.</div>
+          <div class="trace-foot">答案：<span class="chain"><span class="bad">Hugh IV</span></span> ✗ · 思考 334 个 token</div>
+        </div>
+        <div class="trace-card pass">
+          <div class="trace-head"><span class="arm">60 条事实 + 无信息填充</span><span class="meta">16,619 tokens · 节选</span></div>
+          <div class="trace-body">First, I need to find the mother of Henry IV of Brabant. Looking at the facts provided, there's one that says: "<mark class="hl-good">The mother of Henry IV of Brabant is Adelaide of Burgundy.</mark>" So, the mother is Adelaide of Burgundy.
+
+Next, I need to find the father of Adelaide of Burgundy. Let me check the facts again. There's a fact that states: "<mark class="hl-good">The father of Adelaide of Burgundy is Hugh IV, Duke of Burgundy.</mark>" So, Hugh IV, Duke of Burgundy is the father of Adelaide.
+
+Now, the question asks for the father of that father […] "The father of Hugh IV, Duke of Burgundy is Odo III, Duke of Burgundy."</div>
+          <div class="trace-foot">答案：<span class="chain"><span class="good">Odo III</span></span> ✓ · 思考 385 个 token</div>
+        </div>
+      </div>
+      <p>
+        两次的第 1 跳都对了：起点 Henry IV 就写在问题里，预填充时它所在的行很好找。
+        第 2 跳是第一次用推理中途才出现的桥接实体去查表，1,000 条事实的那次正是在这里出错。
+        注意模型的自我检查：它停下来怀疑了一下，然后“确认”了那条错误的行。
+        多想一会儿没有用，因为复查读的还是同一份冻结的缓存。
+      </p>
+      <blockquote class="pull-quote">
+        想得再久，也修不好一份只读过一遍的记忆。
+        <cite>论文结论</cite>
+      </blockquote>
+
+      <!-- ==================== 02 ==================== -->
+      <h2 id="count"><span class="sec-num">02</span>多的是事实，不是 token<a class="anchor-link" href="#count">#</a></h2>
+      <p>
+        这只是长上下文衰减吗？已有工作把原因归于位置（<em>Lost in the Middle</em>）、长度或干扰项。
+        为了把<em>相互竞争的事实数量</em>和提示长度、位置分开，我们构造了两组只有 60 条事实的对照，它们的提示与 1,000 条事实的提示逐 token 等长，第 2 跳事实也在同一位置：
+      </p>
+      <ul>
+        <li><strong>均匀填充</strong>：保留 60 条核心事实，其余空间用不含信息的行模板填满。</li>
+        <li><strong>平衡重复</strong>：循环使用非目标行，不引入任何新的 token ID。</li>
+      </ul>
+
+      <p class="table-caption wide"><strong>表 1.</strong> 2WikiMultiHopQA 表格上的最终答案准确率（%）。左：规模阶梯；右：在 12 张留出表格上的等长、同位置对照。</p>
+      <div class="table-wrap wide">
+        <table class="booktabs">
+          <thead>
+            <tr class="group">
+              <th></th>
+              <th colspan="3">规模阶梯</th>
+              <th colspan="3" class="sep">等长对照</th>
+            </tr>
+            <tr>
+              <th>模型</th>
+              <th>60 条事实</th>
+              <th>1k / 2k 条</th>
+              <th>变化</th>
+              <th class="sep">高负载</th>
+              <th>均匀填充</th>
+              <th>平衡重复</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Qwen3-8B</td><td>100.0</td><td>79.7</td><td><span class="delta-down">−20.3</span></td><td class="sep">83.3</td><td>99.0</td><td>86.5</td></tr>
+            <tr><td>Qwen3-14B</td><td>99.5</td><td>89.1</td><td><span class="delta-down">−10.4</span></td><td class="sep">85.4</td><td>100.0</td><td>95.8</td></tr>
+            <tr><td>Qwen3-32B</td><td>99.5</td><td>87.0</td><td><span class="delta-down">−12.5</span></td><td class="sep">85.4</td><td>99.0</td><td>97.9</td></tr>
+            <tr><td>Magistral-24B</td><td>93.8</td><td>69.8</td><td><span class="delta-down">−24.0</span></td><td class="sep">69.8</td><td>89.6</td><td>81.3</td></tr>
+            <tr class="row-highlight"><td>合计（N = 384）</td><td>—</td><td>—</td><td>—</td><td class="sep">81.0</td><td class="num-best">96.9<span class="delta-up">+15.9</span></td><td class="num-best">90.4<span class="delta-up">+9.4</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note wide">高负载：Qwen3 为 1,000 条事实，Magistral-24B 为 2,000 条；Qwen3-8B 的等长对照使用 500 条。两组汇总对照在 Holm 校正后均显著，完整检验见论文附录 A。</p>
+
+      <p>
+        两组对照都找回了大部分损失，第 2 跳及以后的查找误读率从 6.56% 降到 0.13%（均匀填充）和 1.46%（平衡重复）。
+        平衡重复剩下的错误是重复循环导致的截断；不设长度上限时，平衡重复达到 97.2%。
+        改用 $T{=}0.6$ 采样、<code>NoWait</code> 解码，或把输出预算提高到 8,192 个 token（只提升 0.5 个百分点），下降依然存在。
+        换到另一个任务 GraphWalks 上，候选从 60 增加到 2,000，目标行在检索头里排第一的比例从 75.0–87.8% 降到 33.1–52.5%。
+      </p>
+
+      <details class="drawer">
+        <summary>副作用：不同模型家族的思考长度朝相反方向变化</summary>
+        <div class="drawer-content">
+          <figure class="paper-fig" style="margin: 6px auto 14px; max-width: 460px;">
+            <div class="fig-canvas zoomable" title="点击放大"><img src="figures/fig_bcu.svg" alt="两种规模下都答对的题目上，思考长度从 60 条到 1k/2k 条事实的变化" /></div>
+          </figure>
+          <p>在两种规模下都答对的题目上，事实变多后 Qwen3 模型的思考长度增加 18.5–37.0%，回溯次数增加到 2.3–3.1 倍，刷新表格后又缩短 15.3–27.2%；Magistral-24B 则反过来缩短了 31.8%。表面长度的变化方向因模型而异，而查找失败是四个模型共有的，所以我们要到注意力内部去诊断，而不是看推理长度。</p>
+        </div>
+      </details>
+
+      <!-- ==================== 03 ==================== -->
+      <h2 id="dilution"><span class="sec-num">03</span>被一千行慢慢稀释<a class="anchor-link" href="#dilution">#</a></h2>
+      <p>
+        注意力离开目标行只有两条路。
+        一种是<span class="tag tag-s1">峰值</span>失败：某一个强干扰行抢走了注意力头。
+        另一种是<span class="tag tag-s4">长尾</span>失败：几百条单独看都很弱的行各分走一点，合起来撑大了 softmax 的分母。
+        两者的对策不同：前者应压制那一个干扰项，后者看起来该调温度。
+      </p>
+      <p>
+        为了区分两者，我们为每个模型校准 9 个检索头，把目标对数几率的变化分摊到各组行上（最强干扰行、保留下来的和新加入的干扰行、其他行、表格外的 token）。
+        对任意全局 logit 平移，这个分账都是精确的：
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\operatorname{logit} p_{r^*} = -\ln\sum_{g \in \mathcal{G}} \frac{p_g}{p_{r^*}}, \qquad \sum_{g} \tilde{\phi}_g = \Delta \operatorname{logit} p_{r^*}$$</div>
+        <div class="equation-num">(1)</div>
+      </div>
+      <p class="eq-note">其中 $p_g / p_{r^*}$ 是第 $g$ 组相对目标行 $r^*$ 的注意力质量比，$\tilde{\phi}_g$ 是它分担的对数几率变化 Shapley 份额。每条新增行都必须作为独立参与者计算：把它们捆成一个联盟会夸大最强干扰项的责任。</p>
+
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="点击放大">
+          <img src="figures/fig2.svg" alt="图 2：长尾与峰值归因；九个模型的高斯标度律；九头 margin 预测修复" />
+        </div>
+        <figcaption>
+          <strong>图 2.</strong>
+          <strong>(a)</strong> GraphWalks 从 60 行增加到 2,000 行时，长尾让目标损失的对数几率是最强干扰项的 4.7–11.3 倍。
+          <strong>(b)</strong> 零参数高斯定律预测最强干扰项占干扰质量的比例，在四个家族的九个模型上 r = 0.96。
+          <strong>(c)</strong> 九头 margin 能区分修复成功与失败的读出（AUROC 0.976）；84.5% 的静态失败处在负 margin。
+        </figcaption>
+      </figure>
+
+      <p>
+        <strong>为什么长尾会赢。</strong>假设 $n$ 条干扰行的得分近似服从离散度为 $\sigma$ 的高斯分布，定义得分离散比 $\kappa = \sigma / \sqrt{2 \ln n}$。
+        借用统计物理中的随机能量模型，可以得到
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\frac{1}{\ln n}\,\ln\frac{Z_{\text{tail}}}{Z_{\text{peak}}} \;\xrightarrow{\;\mathbb{P}\;}\; \big[\max(0,\, 1-\kappa)\big]^2$$</div>
+        <div class="equation-num">(2)</div>
+      </div>
+      <p>
+        当 $\kappa &lt; 1$ 时，长尾对最强干扰项的优势大约按 $n^{(1-\kappa)^2}$ 增长；即使 $\kappa$ 超过 1，也仍有相当一部分质量在最强干扰项之外。
+        不做任何拟合，这个定律在九个模型上对峰值占比的预测平均绝对误差为 5.4 个百分点。
+        即使是最“尖锐”的 Qwen3-32B（$\hat\kappa = 1.07$），最强干扰项也只拿到 33.3% 的干扰质量，其余三分之二都在长尾里。
+      </p>
+
+      <h3 id="sharpening">为什么不直接锐化注意力？</h3>
+      <p>
+        既然问题出在弥散的长尾，降低 softmax 温度看起来是最直接的办法，YaRN、Scalable-Softmax 等按长度缩放的方法也在做类似的事。
+        但这里有两个问题。
+        第一，长度相同时，按长度设定的缩放对 60 条事实和 1,000 条事实一视同仁。
+        第二，统一锐化 $s_i \mapsto \beta s_i$ 会放大已经领先的那一行：一旦干扰项的最高分 token 超过目标的最高分 token（margin $\Delta &lt; 0$），
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\frac{p_{r^*}(\beta)}{1 - p_{r^*}(\beta)} \;\le\; |r^*|\, e^{-\beta |\Delta|} \;\xrightarrow{\;\beta \to \infty\;}\; 0$$</div>
+        <div class="equation-num">(3)</div>
+      </div>
+      <p>
+        其中 $|r^*|$ 是目标行的 token 数。我们的 97 个静态失败样本中，有 82 个（84.5%）已经处在这种状态。可以在实测数据上试一试：
+      </p>
+
+      <div class="lab-stage wide" id="sharpenLab">
+        <div class="lab-header">
+          <div>
+            <span class="lab-kicker">交互 · 实测数据</span>
+            <span class="lab-title">在 97 个冻结的误读样本上：事后锐化 vs. 稀疏 K+V 刷新</span>
+          </div>
+          <div class="lab-controls">
+            <div class="seg-group" id="sharpenMode"></div>
+            <label class="slider-wrap">
+              β
+              <input id="sharpenSlider" type="range" min="0" max="4" step="1" value="2" aria-label="锐化系数 beta" />
+              <span class="slider-val" id="sharpenVal">2</span>
+            </label>
+          </div>
+        </div>
+        <div class="lab-body">
+          <div>
+            <div class="lab-panel-title"><span><strong>(a)</strong> 修复率随锐化系数的变化</span><span id="sharpenBadgeA"></span></div>
+            <svg id="sharpenSvgA" viewBox="0 0 480 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="修复率随锐化系数变化"></svg>
+            <div class="lab-legend" id="sharpenLegend"></div>
+          </div>
+          <div>
+            <div class="lab-panel-title"><span><strong>(b)</strong> 按静态 margin 分组的修复率</span><span id="sharpenBadgeB"></span></div>
+            <svg id="sharpenSvgB" viewBox="0 0 340 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="按 margin 分组的修复率"></svg>
+          </div>
+        </div>
+        <div class="lab-footer">
+          <span id="sharpenNarr"></span>
+          <div class="lab-metrics">
+            <span>9 头 margin：<strong id="sharpenMargin"></strong></span>
+            <span>目标注意力：<strong id="sharpenAttn"></strong></span>
+          </div>
+        </div>
+        <div class="lab-note">来源：论文附录 C.5。括号内为分支数；β = 1 即未修改的缓存。</div>
+      </div>
+
+      <p>
+        统一锐化在 β = 2 时最高也只有 21.6%，到 β = 8 降到 7.2%。
+        只锐化 9 个检索头时，负 margin 分支的修复率停在 9.8–13.4%（Qwen3-32B 上 22 个里一个都没修好），只能救回目标本来就领先的少数分支中的一半左右。
+        必须改变得分本身，也就是必须改变缓存。
+      </p>
+
+      <!-- ==================== 04 ==================== -->
+      <h2 id="refresh"><span class="sec-num">04</span>只刷新 0.23% 的缓存<a class="anchor-link" href="#refresh">#</a></h2>
+      <h3 id="full-refresh">完整刷新有效，但真的需要全部刷新吗？</h3>
+      <p>
+        我们先看<em>完整的有状态刷新</em>：每 128 个 token（Qwen3）或在每个步骤边界（Magistral），把当前草稿放在表格前面重新编码表格，然后丢掉前置的草稿副本，缓存不会增长。
+        在留出表格上，这把四个模型的准确率从 79.2% 提到 94.5%，第 2 跳及以后的误读率从 6.91% 降到 1.08%。
+        只带问题重读（无状态刷新）则差得多：在 Qwen3-8B 上是 83.9% 对 98.4%。关键在于结合已有的推理重新读表。
+      </p>
+
+      <h3 id="surgery">在出错的 token 处做“手术”</h3>
+      <p>
+        为了找到最小的修复通道，我们在四个模型上（47 张表格）冻结了 97 个第 2 跳及以后的误读，停在模型即将写出错误实体的前一个 token。
+        以这份草稿为条件重新编码表格，但只覆盖模型已经提到过的行：平均 2.56 行，即 <span class="tag tag-s2">0.23%</span>，其余 99.7% 以上的行保持不变。
+        刷新后的键旋转回原来的 RoPE 位置，再让推理前缀在这个混合缓存上重放一遍，然后检查下一个实体。
+      </p>
+
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="点击放大">
+          <img src="figures/fig3.svg" alt="图 3：稀疏 K+V 的充分性、回滚的必要性，以及 query–key 协同对齐瀑布图" />
+        </div>
+        <figcaption>
+          <strong>图 3.</strong>
+          <strong>(a)</strong> 只刷新被提到的 0.23% 行的键和值，修复 86.6% 的误读，接近完整刷新的上限（91.8%）；只改键或只改值都不行。
+          <strong>(b)</strong> 只把这几行回滚，会毁掉 67.4% 的修复；回滚同样数量的随机行只毁掉 0.75%。
+          <strong>(c)</strong> 单独的新 key 或单独的新 query 都会降低目标 logit，只有两者一起才有正收益。
+        </figcaption>
+      </figure>
+
+      <p class="table-caption"><strong>表 2.</strong> 在同样 97 个冻结误读上的下一跳修复率。每一行都在出错的 token 处修改或遮蔽缓存。</p>
+      <div class="table-wrap">
+        <table class="booktabs table-desc">
+          <thead>
+            <tr><th>干预</th><th>改了什么</th><th>修复率（%）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>静态缓存（只读一遍）</td><td>不改</td><td>0.0</td></tr>
+            <tr><td>只改键</td><td>被提到行的 K，所有层</td><td>4.1</td></tr>
+            <tr><td>只改值</td><td>被提到行的 V，所有层</td><td>6.2</td></tr>
+            <tr><td>只改后层</td><td>分割层及之后的 K+V</td><td>11.3</td></tr>
+            <tr><td>只改前层</td><td>分割层之前的 K+V</td><td>23.7</td></tr>
+            <tr><td>前层 K+V + 后层 K</td><td>后层 V 保持静态</td><td>50.5</td></tr>
+            <tr class="row-highlight"><td><span class="tag tag-s2">全层稀疏 K+V</span></td><td>被提到行的 K+V，所有层</td><td class="num-best">86.6</td></tr>
+            <tr><td>前置推理轨迹刷新</td><td>整张表，前置草稿</td><td>87.6</td></tr>
+            <tr><td><span class="tag tag-s3">完整刷新</span></td><td>整张表重新编码</td><td>91.8</td></tr>
+            <tr><td>静态遮蔽，保留前 1.5% 行</td><td>保留行、不重写（+ 重放）</td><td>16.5 <span class="muted">(32.0)</span></td></tr>
+            <tr><td>Oracle 遮蔽到被提到的行</td><td>删除其余所有行</td><td>72.2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">分割层是每个模型最早的校准检索头所在层。排除 5 个草稿中已提到目标的分支后，全层稀疏 K+V 修复 89.1%，在不增长缓存的前提下原地恢复查找。</p>
+
+      <p>
+        两组对照说明了问题。即使用 oracle 把静态缓存遮蔽到正确的行也不够：问题出在过时的键本身。
+        而且修复是有针对性的：回滚被提到的行会撤销三分之二的修复，回滚同样数量的随机行几乎没有影响。
+      </p>
+
+      <h3 id="coalignment">为什么键和 query 必须一起变</h3>
+      <p>
+        把刷新后的 query 写成 $q_{K+V} = q_{\text{stat}} + \Delta q$，目标峰值 token 刷新后的键写成 $k_{\text{fresh}} = k_{\text{stat}} + \Delta k$，目标 logit 的增益可以精确拆成三项：
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\underbrace{q_{\text{stat}}\!\cdot\!\Delta k}_{-4.15\ \text{(仅新 key)}} \;+\; \underbrace{\Delta q\!\cdot\!k_{\text{stat}}}_{-4.33\ \text{(仅新 query)}} \;+\; \underbrace{\Delta q\!\cdot\!\Delta k}_{+10.35\ \text{(协同对齐)}} \;=\; +1.87\ \text{nats}$$</div>
+        <div class="equation-num">(4)</div>
+      </div>
+      <p>
+        旧 query 读新 key 会变差，新 query 读旧 key 也会变差，两者一起才会锁定到同一个子空间。
+        前层主要转动 query，后层主要转动 key，所以只刷新网络的任何一半都会失败。
+        值也很重要：在层数很深的 Qwen3-32B 上，刷新后层的键却保留后层的旧值，修复率会跌到 9.1%，因为刷新后的键把过时的值引入了更深的注意力头。
+      </p>
+
+      <h3 id="timing">query 需要一段推理才能转过来</h3>
+      <p>
+        既然协同对齐项来自 query，那 query 需要多少推理？我们在出错的 token 处覆盖被提到的行，只重放最后 $w$ 个 token：
+      </p>
+
+      <div class="lab-stage wide" id="replayLab">
+        <div class="lab-header">
+          <div>
+            <span class="lab-kicker">交互 · 实测数据</span>
+            <span class="lab-title">稀疏刷新之后，需要重放多少推理？</span>
+          </div>
+          <div class="lab-controls">
+            <label class="slider-wrap">
+              w
+              <input id="replaySlider" type="range" min="0" max="5" step="1" value="0" aria-label="重放的 token 数" />
+              <span class="slider-val" id="replayVal">1</span>
+            </label>
+          </div>
+        </div>
+        <div class="lab-body">
+          <div>
+            <div class="lab-panel-title"><span><strong>(a)</strong> 修复率与目标注意力随重放窗口的变化</span><span id="replayBadgeA"></span></div>
+            <svg id="replaySvgA" viewBox="0 0 480 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="修复率随重放窗口变化"></svg>
+            <div class="lab-legend" id="replayLegend"></div>
+          </div>
+          <div>
+            <div class="lab-panel-title"><span><strong>(b)</strong> 协同对齐从哪里来</span><span></span></div>
+            <svg id="replaySvgB" viewBox="0 0 340 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="重放窗口内形成的协同对齐"></svg>
+          </div>
+        </div>
+        <div class="lab-footer">
+          <span id="replayNarr"></span>
+          <div class="lab-metrics">
+            <span>修复率：<strong id="replayRepair"></strong></span>
+            <span>Margin：<strong id="replayMargin"></strong></span>
+          </div>
+        </div>
+        <div class="lab-note">来源：论文第 5.2 节与附录 C.3，同样 97 个误读的合计结果。</div>
+      </div>
+
+      <p>
+        只覆盖一个 token 修复 3.1%，协同对齐项几乎不存在：+10.35 nats 里只有 +0.35。
+        重放的推理越多，修复率越高。
+        而时机比长度更重要。在 420 个可修复的窗口里，窗口没有覆盖桥接实体最后一次被提到的位置时，修复率是 4.7%；覆盖了最后一次提到、但没覆盖它第一次出现的位置时是 24.9%；一旦覆盖了<em>这一跳的起点</em>，也就是桥接实体第一次出现的地方，修复率跳到 93.9%。
+        这也解释了 Magistral-24B 在 $w = 64$ 时为何达到 92.0%：它的桥接实体平均在出错前约 38 个 token 就已出现。
+        事后修补需要重放；如果在每一跳开始时就刷新，就不需要重放，因为那段推理本来就会发生。
+      </p>
+
+      <!-- ==================== 05 ==================== -->
+      <h2 id="limits"><span class="sec-num">05</span>走出表格，以及外挂补丁的极限<a class="anchor-link" href="#limits">#</a></h2>
+
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="点击放大">
+          <img src="figures/fig4.svg" alt="图 4：维基百科散文迁移、MuSiQue 段落手术与在线 ShortKV 的局限" />
+        </div>
+        <figcaption>
+          <strong>图 4.</strong>
+          <strong>(a)</strong> 维基百科散文：从 20 篇增加到 320 篇段落会掉点，有状态刷新找回大部分。
+          <strong>(b)</strong> 通用域 MuSiQue：只刷新被提到的 6.6% 段落，修复 32.7% 的失败跳。
+          <strong>(c)</strong> 在线 <code>ShortKV</code> 让误读减半，但在算力前沿上仍落后于多数投票。
+        </figcaption>
+      </figure>
+
+      <p>
+        <strong>散文。</strong>维基百科提示从 20 篇段落扩到 320 篇，合计准确率从 92.5% 降到 57.5%。
+        有状态刷新把它提到 85.3%，比只带问题的刷新高 11.3 个百分点。
+        Magistral-24B 总体持平，因为重读会在重复关系模板上触发计数循环；但在 54 条多样化的链上，它从 63.0% 升到 77.8%。
+      </p>
+      <p>
+        <strong>通用域问答。</strong>在 Qwen3-8B 和 14B 的 52 个无泄漏 MuSiQue 失败样本上，只刷新被提到的段落（占段落的 6.6%）修复了 32.7% 的失败跳，相当于完整刷新效果的 63%。
+        回滚这些段落会毁掉 66.7% 的修复，回滚随机段落只毁掉 14.8%。
+      </p>
+      <p>
+        <strong>不需要字符串匹配。</strong>自由文本里没有整齐的实体行，但冻结的检索头本来就知道该看哪里。
+        不在 MuSiQue 上做任何调整，用 GraphWalks 校准的 9 个检索头在 44.2% 的失败样本上把正确段落排进前 3，是未校准头的 5.8 倍；刷新这 3 个段落可修复 26.9%。
+      </p>
+      <p>
+        <strong>为什么外挂在线补丁会触及上限。</strong>我们把这个路由器包装成一个免训练的探针 <code>ShortKV</code>：每次触发时，9 个静态头选出前 1.5% 的行，用一个短缓冲区结合草稿重新编码，再把键和值写回。
+        在四个模型上，它让第 2 跳及以后的误读（6.91% → 3.57%）和截断（8.59% → 4.17%）大约减半，但准确率只从 79.2% 升到 83.1%（p = 0.065）。
+        在 Qwen3-8B 的算力前沿上，它以 484 TFLOPs 拿到 81.3%，仍落后于 4 次采样多数投票的 87.5%（391 TFLOPs）。
+        不过多数投票仍会留下“零命中”长尾：96 道题里有 7 道 16 次采样一次都没答对，而单次完整刷新修好了其中 6 道、总准确率达到 97.9%，以 16 次采样 2.3 倍的计算量超过了 Oracle Pass@16（92.7%；<code>ShortKV</code> 也修好了其中 5 道）。
+      </p>
+      <div class="callout">
+        <div class="callout-title">外挂补丁触及上限的两个瓶颈</div>
+        第 04 节的两个障碍可以解释。一是触发总是偏晚且过多，救回 51 个失败的同时，因公式 (4) 里的 query–key 错配又弄坏了 36 个原本答对的题。二是重放后缀在 Qwen3-8B 上要花 77.2 TFLOPs，比重新编码本身的 73.5 TFLOPs 还多。如果刷新在解码过程内部、在每一跳开始时发生，这两个障碍都会消失。
+      </div>
+
+      <!-- ==================== 06 ==================== -->
+      <h2 id="implications"><span class="sec-num">06</span>这意味着什么<a class="anchor-link" href="#implications">#</a></h2>
+      <ul class="takeaways">
+        <li><strong>候选数量是一个独立的维度。</strong>只改变长度或位置的长上下文评测看不到它。等长、同位置的对照构造成本很低，能把两者分开。</li>
+        <li><strong>缩放注意力救不了过时的缓存。</strong>长度固定时，按长度缩放对候选数量毫无感知；一旦干扰项领先，统一锐化反而会把目标压下去。</li>
+        <li><strong>输入缓存不必一成不变。</strong>根据模型刚说过的内容，对少数几行做全层稀疏 K+V 更新，就足以恢复查找，而且缓存不增长。只做静态行选择或驱逐的方法会继承过时的键。</li>
+        <li><strong>刷新应该放进解码循环。</strong>迭代检索通过向生成流追加新文本来重读，每次都会让缓存增长；在每一跳开始时原地做稀疏刷新，是它不增长缓存的对应方案。</li>
+      </ul>
+
+      <!-- ==================== 07 CITATION ==================== -->
+      <h2 id="bibtex"><span class="sec-num">07</span>引用<a class="anchor-link" href="#bibtex">#</a></h2>
+      <p>如果这项工作对你有帮助，欢迎引用：</p>
+      <div class="bibtex-box">
+        <button class="copy-btn" id="copyBibBtn" type="button">复制</button>
+        <pre id="bibtexCode">@article{fang2026thinklong,
+  title   = {Think Long, Read Once: Reasoning Models Still Pay
+             for the Size of Their Input},
+  author  = {Jiwei Fang and Zhirui Fang and Xiu Li},
+  journal = {arXiv preprint (forthcoming)},
+  year    = {2026}
+}</pre>
+      </div>
+
+      <h2 id="references"><span class="sec-num">08</span>主要参考文献<a class="anchor-link" href="#references">#</a></h2>
+      <ol class="ref-list">
+        <li><span class="ref-num">[1]</span><span>N. F. Liu et al. <em>Lost in the Middle: How Language Models Use Long Contexts.</em> TACL, 2024.</span></li>
+        <li><span class="ref-num">[2]</span><span>Y. Du et al. <em>Context Length Alone Hurts LLM Performance Despite Perfect Retrieval.</em> Findings of EMNLP, 2025.</span></li>
+        <li><span class="ref-num">[3]</span><span>B. Peng et al. <em>YaRN: Efficient Context Window Extension of Large Language Models.</em> ICLR, 2024.</span></li>
+        <li><span class="ref-num">[4]</span><span>K. M. Nakanishi. <em>Scalable-Softmax Is Superior for Attention.</em> arXiv:2501.19399, 2025.</span></li>
+        <li><span class="ref-num">[5]</span><span>P. Veličković et al. <em>Softmax Is Not Enough (for Sharp Size Generalisation).</em> ICML, 2025.</span></li>
+        <li><span class="ref-num">[6]</span><span>B. Derrida. <em>Random-Energy Model: An Exactly Solvable Model of Disordered Systems.</em> Physical Review B, 1981.</span></li>
+        <li><span class="ref-num">[7]</span><span>W. Wu et al. <em>Retrieval Head Mechanistically Explains Long-Context Factuality.</em> ICLR, 2025.</span></li>
+        <li><span class="ref-num">[8]</span><span>X. Zou and J. Tang. <em>Trace as State: Reasoning Traces as Conditional States for Long-Context Transformers.</em> arXiv:2609.02702, 2026.</span></li>
+        <li><span class="ref-num">[9]</span><span>J. Tang et al. <em>Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference.</em> ICML, 2024.</span></li>
+        <li><span class="ref-num">[10]</span><span>X. Ho et al. <em>Constructing A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps.</em> COLING, 2020.</span></li>
+        <li><span class="ref-num">[11]</span><span>H. Trivedi et al. <em>MuSiQue: Multihop Questions via Single-hop Question Composition.</em> TACL, 2022.</span></li>
+        <li><span class="ref-num">[12]</span><span>OpenAI. <em>GraphWalks.</em> Dataset, 2025.</span></li>
+      </ol>
+
+      <footer class="site-footer">
+        <span>© 2026 Authors · <a href="index.html">English</a></span>
+        <span>Built with the Swiss Monograph template</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="放大的图">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" id="lightboxClose" type="button">关闭 (Esc)</button>
+      <div class="lightbox-stage" id="lightboxStage"></div>
+    </div>
+  </div>
+
+  <script src="template.js"></script>
+  <script src="blog.js"></script>
+</body>
+</html>

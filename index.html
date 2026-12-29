@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en" data-heading="sans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input</title>
+  <meta name="description" content="Reasoning models think for thousands of tokens but read their input once. Adding facts, not tokens, breaks multi-hop lookup; refreshing keys and values on 0.23% of the cache repairs 86.6% of misreads." />
+
+  <!-- Social cards -->
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Think Long, Read Once" />
+  <meta property="og:description" content="Adding facts, not tokens, breaks multi-hop lookup in reasoning models. Refreshing 0.23% of the KV cache repairs 86.6% of misreads." />
+  <meta property="og:image" content="https://frevor.github.io/think-long-read-once/figures/og_card.png" />
+  <meta property="og:url" content="https://frevor.github.io/think-long-read-once/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Think Long, Read Once" />
+  <meta name="twitter:description" content="Adding facts, not tokens, breaks multi-hop lookup in reasoning models. Refreshing 0.23% of the KV cache repairs 86.6% of misreads." />
+  <meta name="twitter:image" content="https://frevor.github.io/think-long-read-once/figures/og_card.png" />
+  <link rel="alternate" hreflang="zh-CN" href="zh.html" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}], ignoredClasses:['trace-body','bibtex-box']});"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <aside class="toc-rail" aria-label="Table of contents">
+      <div class="toc-title">Contents</div>
+      <ul class="toc-list" id="tocList"></ul>
+    </aside>
+
+    <main class="article-grid">
+      <!-- ==================== HERO ==================== -->
+      <header class="hero">
+        <div class="hero-top">
+          <span class="lang-switch"><span class="current">EN</span> · <a href="zh.html" hreflang="zh-CN">中文</a></span>
+        </div>
+        <h1>Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input</h1>
+        <p class="subtitle">
+          Reasoning models think for thousands of tokens but read their input only once.
+          Adding facts, not tokens, breaks multi-hop lookup, and refreshing the keys and values of just 0.23% of the cache repairs 86.6% of the misreads.
+        </p>
+        <p class="authors">
+          <span>Jiwei Fang<sup>1</sup></span>,
+          <span>Zhirui Fang<sup>2</sup></span>,
+          <span>Xiu Li<sup>1,&dagger;</sup></span>
+        </p>
+        <p class="affiliations">
+          <span><sup>1</sup> Tsinghua University</span>
+          <span><sup>2</sup> Nanyang Technological University</span>
+          <span><sup>&dagger;</sup> Corresponding author</span>
+        </p>
+        <div class="action-row">
+          <span class="pill-link pending" aria-disabled="true" title="Submitted to arXiv; link will be added upon announcement">Paper · arXiv forthcoming</span>
+          <a class="pill-link primary" href="https://github.com/Frevor/think-long-read-once">Code</a>
+          <a class="pill-link" href="#bibtex">BibTeX</a>
+        </div>
+      </header>
+
+      <!-- ==================== HERO FIGURE ==================== -->
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="Click to enlarge">
+          <img src="figures/fig1.svg" alt="Figure 1: attention dilution and sparse refresh (a); matched-length example where 60 facts succeed and 1,000 facts fail (b)" />
+        </div>
+        <figcaption>
+          <strong>Figure 1.</strong>
+          <strong>(a)</strong> Inside nine retrieval heads, stale <span class="tag tag-s4">background rows</span> absorb 56.0% of table attention on 97 misreads, almost twice the <span class="tag tag-s1">top rival</span> (29.7%), leaving 14.3% on the <span class="tag tag-s2">target</span>. Refreshing only the mentioned rows lifts the target to 64.9%. The attention plots on top are schematic; the stacked bars are measured.
+          <strong>(b)</strong> Same 16,619-token prompt, same position of the hop-2 fact: 60 facts succeed, 1,000 facts fail.
+        </figcaption>
+      </figure>
+
+      <!-- ==================== TL;DR ==================== -->
+      <section class="tldr-band">
+        <div class="tldr-label">TL;DR</div>
+        <ul class="tldr-list">
+          <li><strong>It is the number of facts, not the length.</strong> Growing a table from 60 to 1,000–2,000 facts costs four reasoning models 10.4–24.0 points of multi-hop accuracy. Keeping only 60 facts at the <em>same</em> prompt length and target position recovers 9.4–15.9 points.</li>
+          <li><strong>Death by a thousand rows.</strong> Hundreds of ordinary background rows, not one strong rival, soak up the attention: tail dilution outweighs the worst rival 4.7×–11.3×. Uniform attention sharpening provably cannot help once a distractor leads, which is already true for 84.5% of failures.</li>
+          <li><strong>Refresh 0.23% of the cache.</strong> Re-encoding keys and values in all layers for only the rows mentioned mid-reasoning (about 2.6 rows out of 1,000–2,000) repairs <span class="tag tag-s2">86.6%</span> of misreads without growing the cache. Keys alone (4.1%) or values alone (6.2%) fail.</li>
+          <li><strong>Timing is the real bottleneck.</strong> The fix needs queries and keys to co-align over a stretch of reasoning, so patching one token repairs only 3.1%. The effect transfers to Wikipedia prose and MuSiQue, but training-free online patching recovers only part of the gain, which points to refresh built into decoding.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 01 ==================== -->
+      <h2 id="asymmetry"><span class="sec-num">01</span>Thinking long, reading once<a class="anchor-link" href="#asymmetry">#</a></h2>
+      <p class="lead">
+        Long chains of thought have turned extra inference compute into large gains on math and code.
+        On document-grounded tasks, however, inference hides an asymmetry: the decoding state evolves over thousands of tokens, while the key–value (KV) cache of the input is computed once at prefill and never changes.
+      </p>
+      <p>
+        This matters for multi-hop questions. Along a chain <span class="chain">A → B → C → D</span>, the prompt names only the anchor A.
+        The bridges B and C appear only in the middle of the reasoning, after every key and value in the prompt has been fixed.
+        When the model later looks up "what is C, given B?", its query has to search hundreds of facts that were encoded before B was known to matter.
+      </p>
+
+      <h3 id="example">A concrete misread</h3>
+      <p>
+        Here is one question from our 2WikiMultiHopQA tables, answered by Qwen3-14B twice.
+        Both prompts are exactly 16,619 tokens long and place the hop-2 fact at the same token, 12,344.
+        The only difference is how many distinct facts the table contains.
+      </p>
+      <div class="question-box">
+        <span class="qlabel">Question</span>Who is the father of the father of the mother of Henry IV of Brabant?
+        <span class="gold">gold chain: Henry IV of Brabant → Adelaide of Burgundy → Hugh IV → Odo III</span>
+      </div>
+      <div class="trace-compare wide">
+        <div class="trace-card fail">
+          <div class="trace-head"><span class="arm">1,000 unique facts</span><span class="meta">16,619 tokens · excerpt</span></div>
+          <div class="trace-body">First, I need to find the mother of Henry IV of Brabant. […] Here it is: "<mark class="hl-good">The mother of Henry IV of Brabant is Adelaide of Burgundy.</mark>" So, the mother is Adelaide of Burgundy.
+
+Next, I need to find the father of Adelaide of Burgundy. Let me check the facts again. There's a fact that says, "<mark class="hl-bad">The father of Adelaide of Burgundy is Richard I, Duke of Burgundy.</mark>" <mark class="hl-note">Wait, is that correct? Let me confirm. Yes, here it is:</mark> "The father of Adelaide of Burgundy is Richard I, Duke of Burgundy."
+
+Now, the next step is to find the father of Richard I […] Hugh IV, Duke of Burgundy.</div>
+          <div class="trace-foot">Answer: <span class="chain"><span class="bad">Hugh IV</span></span> ✗ · 334 thinking tokens</div>
+        </div>
+        <div class="trace-card pass">
+          <div class="trace-head"><span class="arm">60 facts + inert padding</span><span class="meta">16,619 tokens · excerpt</span></div>
+          <div class="trace-body">First, I need to find the mother of Henry IV of Brabant. Looking at the facts provided, there's one that says: "<mark class="hl-good">The mother of Henry IV of Brabant is Adelaide of Burgundy.</mark>" So, the mother is Adelaide of Burgundy.
+
+Next, I need to find the father of Adelaide of Burgundy. Let me check the facts again. There's a fact that states: "<mark class="hl-good">The father of Adelaide of Burgundy is Hugh IV, Duke of Burgundy.</mark>" So, Hugh IV, Duke of Burgundy is the father of Adelaide.
+
+Now, the question asks for the father of that father […] "The father of Hugh IV, Duke of Burgundy is Odo III, Duke of Burgundy."</div>
+          <div class="trace-foot">Answer: <span class="chain"><span class="good">Odo III</span></span> ✓ · 385 thinking tokens</div>
+        </div>
+      </div>
+      <p>
+        Hop 1 succeeds in both runs: the anchor, Henry IV, was in the question, so its row was easy to find at prefill.
+        Hop 2 is the first lookup keyed on a bridge entity that only surfaced mid-reasoning, and that is where the 1,000-fact run goes wrong.
+        Note the self-check: the model pauses, doubts itself, and then "confirms" the wrong row.
+        Thinking more did not help, because the double-check reads the same frozen cache.
+      </p>
+      <blockquote class="pull-quote">
+        Thinking longer cannot fix a memory that was only read once.
+        <cite>from the paper's conclusion</cite>
+      </blockquote>
+
+      <!-- ==================== 02 ==================== -->
+      <h2 id="count"><span class="sec-num">02</span>More facts, not more tokens<a class="anchor-link" href="#count">#</a></h2>
+      <p>
+        Is this just long-context decay? Prior work blames position (<em>Lost in the Middle</em>), raw length, or distractors.
+        To separate the <em>number of competing facts</em> from prompt length and position, we built two 60-fact controls whose prompts match the 1,000-fact prompt token for token, with the hop-2 fact at the same position:
+      </p>
+      <ul>
+        <li><strong>Uniform padding</strong> keeps the 60 core facts and fills the remaining space with inert row boilerplate.</li>
+        <li><strong>Balanced repetition</strong> cycles the non-target rows, so it introduces zero new token IDs.</li>
+      </ul>
+
+      <p class="table-caption wide"><strong>Table 1.</strong> Final-answer accuracy (%) on 2WikiMultiHopQA tables. Left: the scaling ladder. Right: equal-length, same-position controls on 12 held-out tables.</p>
+      <div class="table-wrap wide">
+        <table class="booktabs">
+          <thead>
+            <tr class="group">
+              <th></th>
+              <th colspan="3">Scaling ladder</th>
+              <th colspan="3" class="sep">Equal-length controls</th>
+            </tr>
+            <tr>
+              <th>Model</th>
+              <th>60 facts</th>
+              <th>1k / 2k facts</th>
+              <th>Change</th>
+              <th class="sep">High load</th>
+              <th>Uniform padding</th>
+              <th>Row repetition</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Qwen3-8B</td><td>100.0</td><td>79.7</td><td><span class="delta-down">−20.3</span></td><td class="sep">83.3</td><td>99.0</td><td>86.5</td></tr>
+            <tr><td>Qwen3-14B</td><td>99.5</td><td>89.1</td><td><span class="delta-down">−10.4</span></td><td class="sep">85.4</td><td>100.0</td><td>95.8</td></tr>
+            <tr><td>Qwen3-32B</td><td>99.5</td><td>87.0</td><td><span class="delta-down">−12.5</span></td><td class="sep">85.4</td><td>99.0</td><td>97.9</td></tr>
+            <tr><td>Magistral-24B</td><td>93.8</td><td>69.8</td><td><span class="delta-down">−24.0</span></td><td class="sep">69.8</td><td>89.6</td><td>81.3</td></tr>
+            <tr class="row-highlight"><td>Pooled (N = 384)</td><td>—</td><td>—</td><td>—</td><td class="sep">81.0</td><td class="num-best">96.9<span class="delta-up">+15.9</span></td><td class="num-best">90.4<span class="delta-up">+9.4</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note wide">High load is 1,000 facts for Qwen3 and 2,000 for Magistral-24B; the Qwen3-8B equal-length controls use 500 facts. Both pooled controls are significant after Holm correction; full tests are in Appendix A of the paper.</p>
+
+      <p>
+        Both controls recover most of the loss, and hop-2+ lookup misreads fall from 6.56% to 0.13% under padding and 1.46% under repetition.
+        The remaining repetition errors are truncated repetition loops; without the token cap, repetition reaches 97.2%.
+        The drop also survives sampling at $T{=}0.6$, <code>NoWait</code> decoding, and an 8,192-token budget (which adds only 0.5 points).
+        On a different task, <span class="nowrap">GraphWalks</span>, going from 60 to 2,000 candidates cuts how often the target row wins the retrieval heads' top-1 slot from 75.0–87.8% to 33.1–52.5%.
+      </p>
+
+      <details class="drawer">
+        <summary>Side effect: thinking length moves in opposite directions across model families</summary>
+        <div class="drawer-content">
+          <figure class="paper-fig" style="margin: 6px auto 14px; max-width: 460px;">
+            <div class="fig-canvas zoomable" title="Click to enlarge"><img src="figures/fig_bcu.svg" alt="Change in thinking length from 60 to 1k or 2k facts on items solved at both scales" /></div>
+          </figure>
+          <p>On items solved correctly at both scales, extra facts make Qwen3 models think 18.5–37.0% longer with 2.3–3.1× more backtracking, and table refresh compresses those traces back by 15.3–27.2%. Magistral-24B instead shortens its traces by 31.8%. Because surface length flips sign while the lookup failure is shared by all four models, we diagnose the problem inside attention rather than from trace length.</p>
+        </div>
+      </details>
+
+      <!-- ==================== 03 ==================== -->
+      <h2 id="dilution"><span class="sec-num">03</span>Death by a thousand rows<a class="anchor-link" href="#dilution">#</a></h2>
+      <p>
+        Attention can leave the target row in only two ways.
+        In a <span class="tag tag-s1">peak</span> failure, one strong rival captures the head.
+        In a <span class="tag tag-s4">long-tail</span> failure, hundreds of individually weak rows each take a sliver and together inflate the softmax denominator.
+        The two call for different cures: suppress one rival, or rescale the temperature.
+      </p>
+      <p>
+        To tell them apart, we calibrate nine retrieval heads per model and split the change in the target's log-odds across groups of rows (top rival, surviving and newly added distractors, other rows, non-table tokens).
+        The accounting is exact for any global shift of the logits:
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\operatorname{logit} p_{r^*} = -\ln\sum_{g \in \mathcal{G}} \frac{p_g}{p_{r^*}}, \qquad \sum_{g} \tilde{\phi}_g = \Delta \operatorname{logit} p_{r^*}$$</div>
+        <div class="equation-num">(1)</div>
+      </div>
+      <p class="eq-note">Here $p_g / p_{r^*}$ is group $g$'s attention mass relative to the target row $r^*$ and $\tilde{\phi}_g$ is its Shapley share of the log-odds change. Each added row must count as its own player: bundling them into one coalition exaggerates the rival's blame.</p>
+
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="Click to enlarge">
+          <img src="figures/fig2.svg" alt="Figure 2: tail vs peak attribution; nine-model Gaussian scaling; nine-head margin predicts repair" />
+        </div>
+        <figcaption>
+          <strong>Figure 2.</strong>
+          <strong>(a)</strong> From 60 to 2,000 GraphWalks rows, the long tail costs the target 4.7×–11.3× more log-odds than the top rival.
+          <strong>(b)</strong> A zero-parameter Gaussian law predicts how much distractor mass the top rival holds across nine models in four families (r = 0.96).
+          <strong>(c)</strong> The nine-head margin separates repaired from failed readouts (AUROC 0.976); 84.5% of static failures sit at negative margin.
+        </figcaption>
+      </figure>
+
+      <p>
+        <strong>Why the tail wins.</strong> Suppose the $n$ distractor rows have roughly Gaussian scores with spread $\sigma$, and define the score-spread ratio $\kappa = \sigma / \sqrt{2 \ln n}$.
+        Adapting the Random Energy Model from statistical physics gives
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\frac{1}{\ln n}\,\ln\frac{Z_{\text{tail}}}{Z_{\text{peak}}} \;\xrightarrow{\;\mathbb{P}\;}\; \big[\max(0,\, 1-\kappa)\big]^2$$</div>
+        <div class="equation-num">(2)</div>
+      </div>
+      <p>
+        For $\kappa &lt; 1$, the tail outweighs the top rival by a factor that grows like $n^{(1-\kappa)^2}$. Even above $\kappa = 1$, a sizable share of mass stays outside the top rival.
+        Without any fitting, this law tracks the measured peak share across nine models with mean absolute error 5.4 points.
+        Even the sharpest model, Qwen3-32B at $\hat\kappa = 1.07$, gives its top rival only 33.3% of distractor mass; the other two-thirds sit in the tail.
+      </p>
+
+      <h3 id="sharpening">Why not just sharpen attention?</h3>
+      <p>
+        If the problem is a diffuse tail, lowering the softmax temperature looks like the obvious fix, and length-based schemes such as YaRN and Scalable-Softmax do something similar.
+        Two things go wrong.
+        At equal length, a length-based schedule treats 60 facts and 1,000 facts identically.
+        And uniform sharpening $s_i \mapsto \beta s_i$ amplifies whichever row already leads: once a distractor's best token beats the target's best token (margin $\Delta &lt; 0$),
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\frac{p_{r^*}(\beta)}{1 - p_{r^*}(\beta)} \;\le\; |r^*|\, e^{-\beta |\Delta|} \;\xrightarrow{\;\beta \to \infty\;}\; 0$$</div>
+        <div class="equation-num">(3)</div>
+      </div>
+      <p>
+        where $|r^*|$ is the number of tokens in the target row. Among our 97 static failures, 82 (84.5%) already sit in this regime. Try it on the measured data:
+      </p>
+
+      <div class="lab-stage wide" id="sharpenLab">
+        <div class="lab-header">
+          <div>
+            <span class="lab-kicker">Interactive · measured data</span>
+            <span class="lab-title">Post-hoc sharpening vs. sparse K+V refresh on 97 frozen misreads</span>
+          </div>
+          <div class="lab-controls">
+            <div class="seg-group" id="sharpenMode"></div>
+            <label class="slider-wrap">
+              β
+              <input id="sharpenSlider" type="range" min="0" max="4" step="1" value="2" aria-label="Sharpening factor beta" />
+              <span class="slider-val" id="sharpenVal">2</span>
+            </label>
+          </div>
+        </div>
+        <div class="lab-body">
+          <div>
+            <div class="lab-panel-title"><span><strong>(a)</strong> Repair rate vs. sharpening</span><span id="sharpenBadgeA"></span></div>
+            <svg id="sharpenSvgA" viewBox="0 0 480 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Repair rate versus sharpening factor"></svg>
+            <div class="lab-legend" id="sharpenLegend"></div>
+          </div>
+          <div>
+            <div class="lab-panel-title"><span><strong>(b)</strong> Repair by static margin</span><span id="sharpenBadgeB"></span></div>
+            <svg id="sharpenSvgB" viewBox="0 0 340 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Repair rate by margin group"></svg>
+          </div>
+        </div>
+        <div class="lab-footer">
+          <span id="sharpenNarr"></span>
+          <div class="lab-metrics">
+            <span>9-head margin: <strong id="sharpenMargin"></strong></span>
+            <span>Target attn: <strong id="sharpenAttn"></strong></span>
+          </div>
+        </div>
+        <div class="lab-note">Source: Appendix C.5. Numbers in brackets are branch counts. β = 1 is the unmodified cache.</div>
+      </div>
+
+      <p>
+        Uniform sharpening peaks at 21.6% (β = 2) and falls to 7.2% at β = 8.
+        Sharpening only the nine retrieval heads stalls at 9.8–13.4% on negative-margin branches (0 of 22 on Qwen3-32B), while rescuing about half of the few branches where the target already led.
+        The scores themselves have to change, and that means the cache has to change.
+      </p>
+
+      <!-- ==================== 04 ==================== -->
+      <h2 id="refresh"><span class="sec-num">04</span>Refreshing 0.23% of the cache<a class="anchor-link" href="#refresh">#</a></h2>
+      <h3 id="full-refresh">Full refresh works. Is all of it needed?</h3>
+      <p>
+        We start with <em>full stateful refresh</em>: every 128 tokens (Qwen3) or at step boundaries (Magistral), prepend the current draft, re-encode the table, and discard the prepended copy, so the cache never grows.
+        On held-out tables this lifts four-model accuracy from 79.2% to 94.5% and cuts hop-2+ misreads from 6.91% to 1.08%.
+        Refreshing with only the question (stateless) does much worse, 83.9% vs. 98.4% on Qwen3-8B, so what matters is re-reading the table in light of the reasoning so far.
+      </p>
+
+      <h3 id="surgery">Surgery at the failing token</h3>
+      <p>
+        To find the minimal channel, we freeze 97 hop-2+ misreads from all four models (47 tables) at the token right before the wrong entity is written.
+        Conditioned on that draft, we re-encode the table but overwrite only the rows the model has already mentioned, on average 2.56 rows or <span class="tag tag-s2">0.23%</span>, leaving more than 99.7% of rows untouched.
+        Refreshed keys are rotated back to their original RoPE positions, the reasoning prefix is replayed through this hybrid cache, and we check the next entity.
+      </p>
+
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="Click to enlarge">
+          <img src="figures/fig3.svg" alt="Figure 3: sparse K+V sufficiency, rollback necessity, and query-key co-alignment waterfall" />
+        </div>
+        <figcaption>
+          <strong>Figure 3.</strong>
+          <strong>(a)</strong> Refreshing keys and values on the 0.23% mentioned rows repairs 86.6% of misreads, close to the full-refresh ceiling (91.8%); keys or values alone do not.
+          <strong>(b)</strong> Reverting just those rows destroys 67.4% of repairs; reverting random rows destroys 0.75%.
+          <strong>(c)</strong> A new key alone or a new query alone lowers the target logit; only together do they help.
+        </figcaption>
+      </figure>
+
+      <p class="table-caption"><strong>Table 2.</strong> Next-hop repair on the same 97 frozen misreads. Every row edits or masks the cache at the failing token.</p>
+      <div class="table-wrap">
+        <table class="booktabs table-desc">
+          <thead>
+            <tr><th>Intervention</th><th>What changes</th><th>Repair (%)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Static cache (read once)</td><td>nothing</td><td>0.0</td></tr>
+            <tr><td>Keys only</td><td>K of mentioned rows, all layers</td><td>4.1</td></tr>
+            <tr><td>Values only</td><td>V of mentioned rows, all layers</td><td>6.2</td></tr>
+            <tr><td>Late layers only</td><td>K+V at layers ≥ split</td><td>11.3</td></tr>
+            <tr><td>Early layers only</td><td>K+V at layers &lt; split</td><td>23.7</td></tr>
+            <tr><td>Early K+V, late K</td><td>late V left static</td><td>50.5</td></tr>
+            <tr class="row-highlight"><td><span class="tag tag-s2">All-layer sparse K+V</span></td><td>K+V of mentioned rows, all layers</td><td class="num-best">86.6</td></tr>
+            <tr><td>Prepended-trace refresh</td><td>whole table, draft prepended</td><td>87.6</td></tr>
+            <tr><td><span class="tag tag-s3">Full refresh</span></td><td>whole table re-encoded</td><td>91.8</td></tr>
+            <tr><td>Static mask, top 1.5% rows</td><td>keep rows, no rewrite (+ replay)</td><td>16.5 <span class="muted">(32.0)</span></td></tr>
+            <tr><td>Oracle mask to mentioned rows</td><td>delete all other rows</td><td>72.2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">The split layer is each model's earliest calibrated retrieval-head layer. Excluding 5 branches whose draft already mentioned the target, all-layer sparse K+V repairs 89.1%, restoring lookup in place without growing the cache.</p>
+
+      <p>
+        Two controls make the point. Masking the static cache down to the right rows is not enough, even with an oracle: the stale keys themselves are the problem.
+        And the repair is specific: rolling back the mentioned rows undoes two-thirds of it, while rolling back the same number of random rows does almost nothing.
+      </p>
+
+      <h3 id="coalignment">Why keys and queries must move together</h3>
+      <p>
+        Write the refreshed query as $q_{K+V} = q_{\text{stat}} + \Delta q$ and the refreshed key of the peak target token as $k_{\text{fresh}} = k_{\text{stat}} + \Delta k$. The target logit gain splits exactly into three terms:
+      </p>
+      <div class="equation-block">
+        <div class="equation-math">$$\underbrace{q_{\text{stat}}\!\cdot\!\Delta k}_{-4.15\ \text{(new key only)}} \;+\; \underbrace{\Delta q\!\cdot\!k_{\text{stat}}}_{-4.33\ \text{(new query only)}} \;+\; \underbrace{\Delta q\!\cdot\!\Delta k}_{+10.35\ \text{(together)}} \;=\; +1.87\ \text{nats}$$</div>
+        <div class="equation-num">(4)</div>
+      </div>
+      <p>
+        A fresh key read by an old query hurts, and so does a fresh query reading an old key. Together they lock onto a shared subspace.
+        Early layers mostly rotate the query and late layers mostly rotate the key, which is why refreshing either half of the network alone fails.
+        Values matter too: in the deep Qwen3-32B, refreshing late keys while leaving late values static drops repair to 9.1%, because the refreshed keys now pull stale values into deeper heads.
+      </p>
+
+      <h3 id="timing">The query needs reasoning to rotate</h3>
+      <p>
+        If the joint term comes from the query, how much reasoning does the query need? We overwrite the mentioned rows at the failing token and replay only the last $w$ tokens:
+      </p>
+
+      <div class="lab-stage wide" id="replayLab">
+        <div class="lab-header">
+          <div>
+            <span class="lab-kicker">Interactive · measured data</span>
+            <span class="lab-title">How much reasoning must be replayed after a sparse refresh?</span>
+          </div>
+          <div class="lab-controls">
+            <label class="slider-wrap">
+              w
+              <input id="replaySlider" type="range" min="0" max="5" step="1" value="0" aria-label="Replayed tokens" />
+              <span class="slider-val" id="replayVal">1</span>
+            </label>
+          </div>
+        </div>
+        <div class="lab-body">
+          <div>
+            <div class="lab-panel-title"><span><strong>(a)</strong> Repair and target attention vs. replay window</span><span id="replayBadgeA"></span></div>
+            <svg id="replaySvgA" viewBox="0 0 480 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Repair versus replay window"></svg>
+            <div class="lab-legend" id="replayLegend"></div>
+          </div>
+          <div>
+            <div class="lab-panel-title"><span><strong>(b)</strong> Where the co-alignment comes from</span><span></span></div>
+            <svg id="replaySvgB" viewBox="0 0 340 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Co-alignment built inside the replay window"></svg>
+          </div>
+        </div>
+        <div class="lab-footer">
+          <span id="replayNarr"></span>
+          <div class="lab-metrics">
+            <span>Repair: <strong id="replayRepair"></strong></span>
+            <span>Margin: <strong id="replayMargin"></strong></span>
+          </div>
+        </div>
+        <div class="lab-note">Source: Section 5.2 and Appendix C.3, pooled over the same 97 misreads.</div>
+      </div>
+
+      <p>
+        A single-token overwrite repairs 3.1%, and the co-alignment term is almost absent: only +0.35 of the +10.35 nats.
+        Repair climbs as more reasoning is replayed.
+        Timing matters even more than length. Across 420 repairable spans, repair is 4.7% when the window does not reach the bridge entity's last mention, 24.9% when it covers the last mention but not its first appearance, and 93.9% once it covers the <em>hop onset</em>, where the bridge first appears.
+        This is why Magistral-24B reaches 92.0% at $w = 64$: its bridges first appear on average 38 tokens before the failing lookup.
+        Patching after the fact needs replay; a refresh that fires at hop onset would not, because that reasoning happens anyway.
+      </p>
+
+      <!-- ==================== 05 ==================== -->
+      <h2 id="limits"><span class="sec-num">05</span>Beyond tables, and the limits of patching<a class="anchor-link" href="#limits">#</a></h2>
+
+      <figure class="paper-fig wide">
+        <div class="fig-canvas zoomable" title="Click to enlarge">
+          <img src="figures/fig4.svg" alt="Figure 4: Wikipedia prose transfer, MuSiQue paragraph surgery, and online ShortKV limits" />
+        </div>
+        <figcaption>
+          <strong>Figure 4.</strong>
+          <strong>(a)</strong> Wikipedia prose: going from 20 to 320 passages hurts, and stateful refresh recovers most of it.
+          <strong>(b)</strong> General-domain MuSiQue: refreshing the 6.6% mentioned paragraphs repairs 32.7% of failing hops.
+          <strong>(c)</strong> Online <code>ShortKV</code> halves misreads but trails majority voting on the compute frontier.
+        </figcaption>
+      </figure>
+
+      <p>
+        <strong>Prose.</strong> Expanding Wikipedia prompts from 20 to 320 passages drops pooled accuracy from 92.5% to 57.5%.
+        Stateful refresh lifts it to 85.3%, 11.3 points above question-only refresh.
+        Magistral-24B stays flat overall because rereading triggers counting loops on repeated relation templates, but on 54 diverse chains it rises from 63.0% to 77.8%.
+      </p>
+      <p>
+        <strong>General-domain QA.</strong> On 52 leak-free MuSiQue failures from Qwen3-8B and 14B, refreshing only the mentioned paragraphs (6.6% of paragraphs) repairs 32.7% of failing hops, 63% of what full refresh achieves.
+        Rolling back those paragraphs destroys 66.7% of repairs, against 14.8% for random paragraphs.
+      </p>
+      <p>
+        <strong>No string matching needed.</strong> Free text has no clean entity rows, but the frozen retrieval heads already know where to look.
+        Without any tuning on MuSiQue, the nine heads calibrated on GraphWalks rank the gold paragraph in their top 3 on 44.2% of failures, 5.8× more often than uncalibrated heads, and refreshing those three paragraphs repairs 26.9%.
+      </p>
+      <p>
+        <strong>Why external online patching hits a ceiling.</strong> We wrapped this router into a training-free probe, <code>ShortKV</code>: at each trigger, nine static heads pick the top 1.5% of rows, a short buffer re-encodes them with the draft, and their keys and values are written back.
+        Across all four models it roughly halves hop-2+ misreads (6.91% → 3.57%) and truncations (8.59% → 4.17%), but accuracy rises only from 79.2% to 83.1% (p = 0.065).
+        On the Qwen3-8B compute frontier, its 81.3% at 484 TFLOPs still trails majority-of-4 voting at 87.5% and 391 TFLOPs.
+        Yet majority voting still leaves a zero-hit tail: 7 of the 96 questions get 0 of 16 samples right, whereas single-rollout full refresh cures 6 of them and reaches 97.9% overall, beating Oracle Pass@16 (92.7%) at 2.3× the FLOPs of 16 samples (with <code>ShortKV</code> curing 5 of 7).
+      </p>
+      <div class="callout">
+        <div class="callout-title">Two bottlenecks behind the external-patch ceiling</div>
+        Two barriers from Section 04 explain it. Triggers fire late and over-trigger, rescuing 51 failures while breaking 36 solved items through the query–key mismatch of Eq. (4). And replaying the suffix costs 77.2 TFLOPs on Qwen3-8B, more than the 73.5 TFLOPs of re-encoding itself. Both barriers disappear if refresh runs inside decoding at hop onset.
+      </div>
+
+      <!-- ==================== 06 ==================== -->
+      <h2 id="implications"><span class="sec-num">06</span>What this means<a class="anchor-link" href="#implications">#</a></h2>
+      <ul class="takeaways">
+        <li><strong>Candidate count is its own axis.</strong> Long-context evaluations that vary only length or position miss it. Equal-length, same-position controls are cheap to build and separate the two.</li>
+        <li><strong>Rescaling attention will not save a stale cache.</strong> Length-based scaling is blind to candidate count at fixed length, and uniform sharpening pushes the target down once a distractor leads.</li>
+        <li><strong>The input cache does not need to be immutable.</strong> A sparse, all-layer K+V update of a few rows, keyed on what the model has just said, is enough to restore lookup without growing the cache. Methods that only select or evict static rows inherit the stale keys.</li>
+        <li><strong>Refresh belongs inside the decoding loop.</strong> Iterative retrieval appends fresh text to the stream and grows the cache with every event; in-place sparse refresh at hop onset is the zero-growth counterpart.</li>
+      </ul>
+
+      <!-- ==================== 07 CITATION ==================== -->
+      <h2 id="bibtex"><span class="sec-num">07</span>Citation<a class="anchor-link" href="#bibtex">#</a></h2>
+      <p>If you find this work useful, please cite:</p>
+      <div class="bibtex-box">
+        <button class="copy-btn" id="copyBibBtn" type="button">Copy</button>
+        <pre id="bibtexCode">@article{fang2026thinklong,
+  title   = {Think Long, Read Once: Reasoning Models Still Pay
+             for the Size of Their Input},
+  author  = {Jiwei Fang and Zhirui Fang and Xiu Li},
+  journal = {arXiv preprint (forthcoming)},
+  year    = {2026}
+}</pre>
+      </div>
+
+      <h2 id="references"><span class="sec-num">08</span>Selected references<a class="anchor-link" href="#references">#</a></h2>
+      <ol class="ref-list">
+        <li><span class="ref-num">[1]</span><span>N. F. Liu et al. <em>Lost in the Middle: How Language Models Use Long Contexts.</em> TACL, 2024.</span></li>
+        <li><span class="ref-num">[2]</span><span>Y. Du et al. <em>Context Length Alone Hurts LLM Performance Despite Perfect Retrieval.</em> Findings of EMNLP, 2025.</span></li>
+        <li><span class="ref-num">[3]</span><span>B. Peng et al. <em>YaRN: Efficient Context Window Extension of Large Language Models.</em> ICLR, 2024.</span></li>
+        <li><span class="ref-num">[4]</span><span>K. M. Nakanishi. <em>Scalable-Softmax Is Superior for Attention.</em> arXiv:2501.19399, 2025.</span></li>
+        <li><span class="ref-num">[5]</span><span>P. Veličković et al. <em>Softmax Is Not Enough (for Sharp Size Generalisation).</em> ICML, 2025.</span></li>
+        <li><span class="ref-num">[6]</span><span>B. Derrida. <em>Random-Energy Model: An Exactly Solvable Model of Disordered Systems.</em> Physical Review B, 1981.</span></li>
+        <li><span class="ref-num">[7]</span><span>W. Wu et al. <em>Retrieval Head Mechanistically Explains Long-Context Factuality.</em> ICLR, 2025.</span></li>
+        <li><span class="ref-num">[8]</span><span>X. Zou and J. Tang. <em>Trace as State: Reasoning Traces as Conditional States for Long-Context Transformers.</em> arXiv:2609.02702, 2026.</span></li>
+        <li><span class="ref-num">[9]</span><span>J. Tang et al. <em>Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference.</em> ICML, 2024.</span></li>
+        <li><span class="ref-num">[10]</span><span>X. Ho et al. <em>Constructing A Multi-hop QA Dataset for Comprehensive Evaluation of Reasoning Steps.</em> COLING, 2020.</span></li>
+        <li><span class="ref-num">[11]</span><span>H. Trivedi et al. <em>MuSiQue: Multihop Questions via Single-hop Question Composition.</em> TACL, 2022.</span></li>
+        <li><span class="ref-num">[12]</span><span>OpenAI. <em>GraphWalks.</em> Dataset, 2025.</span></li>
+      </ol>
+
+      <footer class="site-footer">
+        <span>© 2026 Authors · <a href="zh.html">中文版</a></span>
+        <span>Built with the Swiss Monograph template</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" id="lightboxClose" type="button">Close (Esc)</button>
+      <div class="lightbox-stage" id="lightboxStage"></div>
+    </div>
+  </div>
+
+  <script src="template.js"></script>
+  <script src="blog.js"></script>
+</body>
+</html>
