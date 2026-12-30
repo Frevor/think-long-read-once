@@ -10,7 +10,7 @@
   <sup>1</sup>&nbsp;Tsinghua University &ensp; <sup>2</sup>&nbsp;Nanyang Technological University &ensp; <sup>&dagger;</sup>&nbsp;Corresponding author
 </p>
 
-<span>[Paper (arXiv forthcoming)]</span>
+<a href="https://arxiv.org/abs/2612.46915">[Paper]</a>
 &nbsp;
 <a href="https://frevor.github.io/think-long-read-once/">[Project Page]</a>
 &nbsp;
@@ -22,7 +22,7 @@
   <img src="assets/teaser.svg" width="1200" alt="Attention dilution and sparse K+V refresh across 97 hop-2+ misreads (a), alongside a matched-length, same-position 16,619-token example where 60 facts succeed and 1,000 facts fail (b).">
 </a>
 
-This repository accompanies the paper **Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input** *(arXiv preprint forthcoming)*. It contains the code for equal-length, target-pinned controls, row-level dilution attribution and finite-n Gaussian REM diagnostics, all-layer sparse KV surgery, minimal-span replay ablations, prose transfer, and the zero-regex `ShortKV` probe, together with the single-source evaluation ledgers, calibrated 9-head definitions, and all ten annotated verbatim reasoning traces.
+This repository accompanies the paper [Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input](https://arxiv.org/abs/2612.46915) (`arXiv:2612.46915`). It contains the code for equal-length, target-pinned controls, row-level dilution attribution and finite-n Gaussian REM diagnostics, all-layer sparse KV surgery, minimal-span replay ablations, prose transfer, and the zero-regex `ShortKV` probe, together with the single-source evaluation ledgers, calibrated 9-head definitions, and all ten annotated verbatim reasoning traces.
 
 ## Setup
 
@@ -181,9 +181,10 @@ All evaluations run unmodified open-weight checkpoints in BF16 with FP32 RoPE ke
   title         = {Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input},
   author        = {Jiwei Fang and Zhirui Fang and Xiu Li},
   year          = {2026},
-  note          = {arXiv preprint (forthcoming)},
+  eprint        = {2612.46915},
+  archivePrefix = {arXiv},
   primaryClass  = {cs.AI},
-  url           = {https://github.com/Frevor/think-long-read-once}
+  url           = {https://arxiv.org/abs/2612.46915}
 }
 ```
 

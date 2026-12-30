@@ -10,7 +10,7 @@
   <sup>1</sup>&nbsp;清华大学 &ensp; <sup>2</sup>&nbsp;南洋理工大学 &ensp; <sup>&dagger;</sup>&nbsp;通讯作者
 </p>
 
-<span>[论文（arXiv 即将发布）]</span>
+<a href="https://arxiv.org/abs/2612.46915">[论文]</a>
 &nbsp;
 <a href="https://frevor.github.io/think-long-read-once/zh.html">[项目主页]</a>
 &nbsp;
@@ -22,7 +22,7 @@
   <img src="assets/teaser.svg" width="1200" alt="97 个第 2 跳及以上误读样本的注意力稀释与稀疏 K+V 刷新（a），以及 16,619 token 等长同位置样例：60 个事实答对，1,000 个事实答错（b）。">
 </a>
 
-本仓库为论文 **Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input**（arXiv 预印本即将发布）的配套代码仓，包含等长同位置对照构造、行级注意力稀释归因与有限 n 高斯 REM 诊断、全层稀疏 KV 手术、最小窗口后缀重放消融、自然文本（Wikipedia 与 MuSiQue）迁移实验、免正则 `ShortKV` 探针，以及全部单源评估台账、校准检索头定义与 10 条带注释的原始推理轨迹（Trace）。
+本仓库为论文 [Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input](https://arxiv.org/abs/2612.46915)（`arXiv:2612.46915`）的配套代码仓，包含等长同位置对照构造、行级注意力稀释归因与有限 n 高斯 REM 诊断、全层稀疏 KV 手术、最小窗口后缀重放消融、自然文本（Wikipedia 与 MuSiQue）迁移实验、免正则 `ShortKV` 探针，以及全部单源评估台账、校准检索头定义与 10 条带注释的原始推理轨迹（Trace）。
 
 ## 环境安装
 
@@ -181,9 +181,10 @@ python src/prose_and_shortkv/run_p2_attn_sparse.py --model Qwen3-8B --mode both 
   title         = {Think Long, Read Once: Reasoning Models Still Pay for the Size of Their Input},
   author        = {Jiwei Fang and Zhirui Fang and Xiu Li},
   year          = {2026},
-  note          = {arXiv preprint (forthcoming)},
+  eprint        = {2612.46915},
+  archivePrefix = {arXiv},
   primaryClass  = {cs.AI},
-  url           = {https://github.com/Frevor/think-long-read-once}
+  url           = {https://arxiv.org/abs/2612.46915}
 }
 ```
 
